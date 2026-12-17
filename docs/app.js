@@ -60,6 +60,17 @@
       tags: ["Arcade", "Space"],
     },
     {
+      id: "pacman",
+      name: "Pacman",
+      category: "arcade",
+      categoryLabel: "Arcade",
+      accent: "#ffe14d",
+      gif: "pacman-preview.gif",
+      script: "pacman.be",
+      desc: "Pac-Man munches pellets through a glowing maze while the ghosts give chase and the clock ticks on.",
+      tags: ["Arcade", "Retro"],
+    },
+    {
       id: "christmas",
       name: "Christmas",
       category: "seasonal",
