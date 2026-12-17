@@ -1,0 +1,10 @@
+# 4MB flash layout (first partition starts at 0x9000 after bootloader/table)
+# - two OTA app slots (1.5MB each)
+# - nvs shrunk to 64KB (ESPHome prefs only)
+# - scripts partition (896KB) for Berry clockfaces and assets
+otadata,  data, ota,   , 0x2000,
+phy_init, data, phy,   , 0x1000,
+app0,     app,  ota_0, , 0x180000,
+app1,     app,  ota_1, , 0x180000,
+nvs,      data, nvs,   , 0x10000,
+scripts,  data, spiffs, , 0xE0000,

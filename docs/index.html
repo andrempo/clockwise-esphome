@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clockwise ESPHome — 64×64 LED Matrix Clockfaces</title>
+  <meta name="description" content="Animated clockfaces for a 64×64 HUB75 LED matrix wall clock. Written in Berry, powered by ESPHome.">
+  <meta name="theme-color" content="#05070b">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Clockwise ESPHome — 64×64 LED Matrix Clockfaces">
+  <meta property="og:description" content="Animated clockfaces for a 64×64 HUB75 LED matrix wall clock. Written in Berry, powered by ESPHome.">
+  <meta property="og:image" content="https://andrempo.github.io/clockwise-esphome/house-preview.gif">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#faces">Skip to clockfaces</a>
+
+  <div class="aurora aurora-a" aria-hidden="true"></div>
+  <div class="aurora aurora-b" aria-hidden="true"></div>
+  <div class="aurora aurora-c" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <nav class="nav container" aria-label="Main navigation">
+      <a class="brand" href="#top" aria-label="Clockwise ESPHome home">
+        <span class="brand-mark" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i>
+        </span>
+        <span class="brand-text">clockwise<span>.esphome</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="#faces">Clockfaces</a>
+        <a href="#how">How it works</a>
+        <a href="#specs">Specs</a>
+      </div>
+      <a class="nav-cta" href="https://github.com/andrempo/clockwise-esphome" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.69 5.4-5.25 5.69.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+        GitHub
+      </a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero container">
+      <div class="hero-copy" data-reveal>
+        <div class="eyebrow">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          ESP32 · HUB75 · 64×64 LED MATRIX
+        </div>
+        <h1 class="hero-title">
+          <span class="title-line">A wall clock</span>
+          <span class="title-line title-glow">that comes alive</span>
+        </h1>
+        <p class="hero-lead">
+          A collection of animated <strong>64×64 clockfaces</strong> — arcade classics,
+          procedural landscapes, seasonal scenes and pop-culture favourites.
+          Every face is a tiny Berry script running on ESPHome, ready to flash over the air.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#faces">
+            Explore the clockfaces
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/andrempo/clockwise-esphome" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.69 5.4-5.25 5.69.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+            View source
+          </a>
+        </div>
+        <div class="hero-meta" aria-label="Project highlights">
+          <span><b data-face-count>9</b> animated faces</span>
+          <span><b>~30</b> fps</span>
+          <span><b>OTA</b> updates</span>
+        </div>
+      </div>
+
+      <div class="hero-visual" data-reveal>
+        <div class="device-halo" aria-hidden="true"></div>
+        <div class="device" id="device">
+          <span class="screw screw-tl" aria-hidden="true"></span>
+          <span class="screw screw-tr" aria-hidden="true"></span>
+          <span class="screw screw-bl" aria-hidden="true"></span>
+          <span class="screw screw-br" aria-hidden="true"></span>
+          <div class="device-bar">
+            <span class="device-power"><i aria-hidden="true"></i> PWR</span>
+            <span class="device-label">HUB75 · 64×64</span>
+            <span class="device-fps">32 ms</span>
+          </div>
+          <button class="device-screen led-screen" id="hero-button" type="button" aria-label="Show the next clockface">
+            <img id="hero-gif" src="house-preview.gif" alt="House clockface preview" width="256" height="256">
+            <span class="led-grid" aria-hidden="true"></span>
+            <span class="device-swap" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 0 1-15.5 6.2M3 12a9 9 0 0 1 15.5-6.2M3 18v-5h5M21 6v5h-5"/></svg>
+              Next face
+            </span>
+          </button>
+          <div class="device-foot">
+            <div class="device-now">
+              <span class="now-dot" aria-hidden="true"></span>
+              <span class="now-label">Now showing</span>
+              <strong id="hero-name">House</strong>
+            </div>
+            <span class="device-count" id="hero-count">01 / 09</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats container" aria-label="At a glance" data-reveal>
+      <div class="stat">
+        <span class="stat-value" data-face-count>9</span>
+        <span class="stat-label">animated clockfaces</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value">64×64</span>
+        <span class="stat-label">RGB LED matrix</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value">~30</span>
+        <span class="stat-label">frames per second</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value">Berry</span>
+        <span class="stat-label">drop-in scripts</span>
+      </div>
+    </section>
+
+    <section class="section container" id="faces">
+      <div class="section-head" data-reveal>
+        <div>
+          <div class="eyebrow">THE GALLERY</div>
+          <h2>Pick your next <span class="grad-text">clockface</span></h2>
+        </div>
+        <p class="section-sub">
+          Live previews rendered straight from the firmware scripts at 64×64.
+          Click any face to inspect it up close.
+        </p>
+      </div>
+
+      <div class="filter-bar" id="filter-bar" role="group" aria-label="Filter clockfaces by category" data-reveal>
+        <!-- Filled by app.js -->
+      </div>
+
+      <div class="faces-grid" id="faces-grid" aria-live="polite">
+        <!-- Filled by app.js -->
+      </div>
+      <noscript>
+        <p class="noscript">Enable JavaScript to browse the animated clockface gallery.</p>
+      </noscript>
+    </section>
+
+    <section class="section container" id="how">
+      <div class="section-head" data-reveal>
+        <div>
+          <div class="eyebrow">UNDER THE HOOD</div>
+          <h2>Small scripts, <span class="grad-text">big pixels</span></h2>
+        </div>
+        <p class="section-sub">
+          New faces are plain Berry files on a littlefs partition. No C++ rebuilds,
+          no reflashing — upload a script and the clock picks it up.
+        </p>
+      </div>
+
+      <div class="how-grid">
+        <div class="feature-list" data-reveal>
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m8 9-3 3 3 3m8-6 3 3-3 3m-2-9-4 12"/></svg>
+            </div>
+            <div>
+              <h3>Berry clockfaces</h3>
+              <p>Each face is a compact <code>.be</code> script that draws a full frame with the <code>cw_*</code> API. Drop one in and it registers on boot.</p>
+            </div>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg>
+            </div>
+            <div>
+              <h3>ESPHome + ESP32</h3>
+              <p>One self-contained YAML config with PlatformIO-pinned littlefs and Berry dependencies. Flash once, then update everything over the air.</p>
+            </div>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22"><rect x="2.5" y="4" width="19" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m10 8.5 4.5 3-4.5 3v-6ZM8 21h8"/></svg>
+            </div>
+            <div>
+              <h3>Previews without flashing</h3>
+              <p><code>tools/preview_berry.py</code> runs the unmodified script on the host against a 64×64 mock framebuffer and records an animated GIF.</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="terminal-wrap" data-reveal>
+          <div class="terminal">
+            <div class="terminal-bar">
+              <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="term-title">clockwise-esphome</span>
+            </div>
+            <pre class="terminal-body"><code><span class="c-dim"># compile firmware</span>
+<span class="c-prompt">$</span> uv run esphome compile clockwise.yaml
+
+<span class="c-dim"># upload a face without reflashing</span>
+<span class="c-prompt">$</span> uv run python tools/upload_berry.py scripts/house.be
+
+<span class="c-dim"># render a GIF preview locally</span>
+<span class="c-prompt">$</span> uv run --with pillow python tools/preview_berry.py \
+    scripts/station.be --out docs/station-preview.gif</code></pre>
+          </div>
+          <div class="flow" aria-label="Rendering pipeline">
+            <span class="flow-node">Berry script</span>
+            <span class="flow-arrow" aria-hidden="true">→</span>
+            <span class="flow-node">cw_* API</span>
+            <span class="flow-arrow" aria-hidden="true">→</span>
+            <span class="flow-node">64×64 framebuffer</span>
+            <span class="flow-arrow" aria-hidden="true">→</span>
+            <span class="flow-node flow-node-accent">HUB75 matrix</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section container" id="specs">
+      <div class="specs-card" data-reveal>
+        <div class="specs-copy">
+          <div class="eyebrow">THE HARDWARE</div>
+          <h2>Built for the <span class="grad-text">Clockwise</span> wall clock</h2>
+          <p>
+            An ESP32 driving a 64×64 HUB75 RGB matrix, with a 896 KB littlefs
+            partition dedicated to clockface scripts. The display keeps a clean
+            notification strip along the bottom and blinks to life at ~30 fps.
+          </p>
+        </div>
+        <div class="spec-pills">
+          <span class="spec-pill"><b>MCU</b> ESP32</span>
+          <span class="spec-pill"><b>Panel</b> HUB75 64×64</span>
+          <span class="spec-pill"><b>Runtime</b> Berry VM</span>
+          <span class="spec-pill"><b>Storage</b> littlefs · 896 KB</span>
+          <span class="spec-pill"><b>Firmware</b> ESPHome</span>
+          <span class="spec-pill"><b>Updates</b> OTA + runtime upload</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark brand-mark-small" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i>
+        </span>
+        <div>
+          <strong>clockwise-esphome</strong>
+          <p>Self-contained firmware for the 64×64 LED matrix wall clock.</p>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/andrempo/clockwise-esphome" target="_blank" rel="noopener">GitHub repo</a>
+        <a href="https://github.com/andrempo/clockwise-esphome/blob/main/docs/architecture.md" target="_blank" rel="noopener">Architecture</a>
+        <a href="https://github.com/andrempo/clockwise-esphome/blob/main/README.md" target="_blank" rel="noopener">README</a>
+        <a href="https://github.com/jnthas/clockwise" target="_blank" rel="noopener">Original Clockwise</a>
+      </div>
+    </div>
+    <div class="container footer-note">
+      <span>Preview GIFs rendered on the host with <code>tools/preview_berry.py</code>.</span>
+      <span>/* pixels, not promises */</span>
+    </div>
+  </footer>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lb-title" hidden>
+    <div class="lightbox-backdrop" data-close></div>
+    <div class="lightbox-panel" id="lightbox-panel">
+      <button class="lb-close" type="button" aria-label="Close preview" data-close>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+      <div class="lb-visual">
+        <div class="lb-screen led-screen">
+          <img id="lb-gif" src="" alt="" width="256" height="256">
+          <span class="led-grid" aria-hidden="true"></span>
+        </div>
+        <div class="lb-visual-meta">
+          <span class="now-dot" aria-hidden="true"></span>
+          <span>ESP32 · HUB75 · 64×64</span>
+        </div>
+      </div>
+      <div class="lb-info">
+        <span class="eyebrow" id="lb-eyebrow">CLOCKFACE 01 / 08</span>
+        <h2 id="lb-title">Matrix</h2>
+        <p class="lb-desc" id="lb-desc"></p>
+        <div class="tag-row" id="lb-tags"></div>
+        <div class="lb-links">
+          <a class="btn btn-primary btn-small" id="lb-script" href="#" target="_blank" rel="noopener">
+            <span id="lb-script-label">View Berry script</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7m0 0H8m9 0v9"/></svg>
+          </a>
+          <a class="btn btn-ghost btn-small" id="lb-source" href="#" download>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            Download GIF
+          </a>
+        </div>
+        <div class="lb-nav">
+          <button class="lb-arrow" type="button" id="lb-prev" aria-label="Previous clockface">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m6-6-6 6 6 6"/></svg>
+            Prev
+          </button>
+          <span class="lb-counter" id="lb-counter">01 / 08</span>
+          <button class="lb-arrow" type="button" id="lb-next" aria-label="Next clockface">
+            Next
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

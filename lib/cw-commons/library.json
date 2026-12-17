@@ -1,0 +1,14 @@
+{
+    "name": "cw-commons",
+    "version": "1.0.0",
+    "description": "Clockwise Commons",
+    "frameworks": [
+        "arduino",
+        "espidf",
+        "native"
+    ],
+    "platforms": [
+        "espressif32",
+        "native"
+    ]
+}

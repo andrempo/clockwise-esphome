@@ -1,0 +1,204 @@
+# Architecture
+
+Clockwise runs on an ESP32 driving a 64x64 HUB75 LED matrix through ESPHome.
+The firmware supports two kinds of clockfaces behind the same runtime contract:
+
+- **Berry script clockfaces** (the default for all new faces) stored as `*.be`
+  files on a dedicated littlefs partition and loaded at boot.
+- **Legacy C++ clockfaces** compiled into the firmware from separate repos and
+  registered through `clockwise.yaml` (kept for existing faces only).
+
+This document records the main architectural choices and their consequences.
+
+## System overview
+
+```
+clockwise.yaml
+  ├── HUB75 display (64x64, double buffer, 32 ms update)
+  ├── SNTP time source
+  ├── ESPHome API services (set_clockface, upload/list scripts, notifications)
+  └── clockwise component
+        ├── ClockwiseComponent
+        │     ├── ESPHomeGFXWrapper (Adafruit_GFX -> ESPHome Display)
+        │     ├── SDL-free notification overlay (bottom 10 px)
+        │     └── ClockfaceManager
+        │           ├── C++ faces (generated wrapper per yaml entry)
+        │           └── ScriptClockface per littlefs "*.be" file
+        └── ScriptStorage (littlefs over the "scripts" partition)
+```
+
+At each display tick (`update_interval: 32ms`) ESPHome calls
+`ClockwiseComponent::draw()`:
+
+1. `ClockfaceManager::update()` applies rotation if enabled and switches the
+   active face when required.
+2. If the active face changed, its `setup()` runs once.
+3. `beginFrame()` runs (double-buffer reseed hook for C++ faces; no-op for
+   script faces), then `update()` draws the frame.
+4. Notification overlay is rendered on top of the frame when active.
+
+## Structural decisions
+
+### 1. Berry script faces are the default; C++ faces are legacy
+
+**New clockfaces are written as Berry scripts** under `scripts/<name>.be`:
+they are editable without recompiling the firmware, uploadable at runtime,
+stored as plain text on littlefs, and seeded automatically into the build. The
+C++ clockface interface is kept for compatibility with the existing compiled
+faces (House, Pacman) and for maintaining them, not for new faces. Faces that
+would need heavy native work should first be evaluated as scripts using block
+primitives, precomputed tables, and rectangle-run sprites (as in
+`scripts/mario.be`).
+
+Both are `IClockface` implementations registered in the same
+`ClockfaceManager`, so selection by name, rotation, and the display loop are
+unified.
+
+### 2. Dedicated `scripts` partition for littlefs
+
+`partitions.csv` keeps two 1.5 MB OTA app slots and shrinks NVS to 64 KB,
+leaving an 896 KB `scripts` data partition for littlefs. Using the
+`ESP_PARTITION_SUBTYPE_DATA_SPIFFS` subtype is intentional: it is the generic
+ESP-IDF data-partition subtype used to locate the partition; the filesystem
+itself is littlefs, mounted by `ScriptStorage`.
+
+The partition is formatted on first mount failure. Files live in the
+filesystem root and only `*.be` files are registered as clockfaces.
+
+Changing the partition layout requires a one-time USB flash; OTA only updates
+the app slots.
+
+### 3. Script discovery and boot-time registration
+
+At `ClockwiseComponent::setup()`:
+
+1. C++ faces are registered from the generated `clockface_registry`.
+2. `ScriptStorage::init()` mounts littlefs (formatting if needed).
+3. Embedded built-in scripts from the repo's `scripts/*.be` are seeded with
+   write-if-missing semantics (existing files are never overwritten).
+4. Every `*.be` file in littlefs root is listed, sorted, and registered as a
+   `ScriptClockface`.
+5. The display name is derived from the filename: `matrix.be` -> `Matrix`,
+   `my_house.be` -> `My house`.
+6. `ClockfaceManager` is initialized with the time provider.
+
+Because the face list is built at boot, uploading a script through the API
+writes the file immediately but requires a reboot to register the new face.
+Rotation automatically includes all registered script faces.
+
+### 4. One Berry VM per active script face, created on demand
+
+Only one script face runs at a time. `ScriptClockface::setup()` destroys any
+previous VM and creates a fresh `bvm` for the selected face, registers the
+`cw_*` bindings, reads the script from littlefs into memory, compiles it with
+`be_loadbuffer`, calls top-level code, and then calls optional `setup()`.
+
+Runtime failures (compile error, missing `update`, Python/Berry exception) are
+logged and mark that runtime as broken; the rest of the firmware keeps running.
+Switching away and back starts from a clean VM and re-runs `setup()`.
+
+This trades a small setup cost on face switch for:
+
+- strict isolation between scripts,
+- bounded memory use (no idle VMs for inactive faces),
+- simple error handling and state reset.
+
+### 5. Scripts are loaded from memory; Berry filesystem I/O is disabled
+
+The firmware owns littlefs and passes script source to Berry as an in-memory
+buffer. Berry's own file-system module and bytecode loader/saver are disabled
+(`BE_USE_FILE_SYSTEM=0`, `BE_USE_BYTECODE_LOADER=0`,
+`BE_USE_BYTECODE_SAVER=0`), which saves flash and avoids duplicating storage
+access. The port hooks (`be_fopen`, `be_fread`, etc.) are stubbed in
+`components/clockwise/berry_glue.c`.
+
+### 6. Small flat `cw_*` native API
+
+Scripts draw through global C functions (`cw_clear`, `cw_fill_rect`,
+`cw_line`, `cw_text`, ...) backed by the same `Adafruit_GFX` wrapper used by
+C++ faces, and read time through `cw_hour()` / `cw_minute()` /
+`cw_second()` / date getters. The API surface is deliberately flat and small:
+it is stable for scripts, cheap in flash/RAM, and keeps the Berry bindings
+independent of C++ class layout.
+
+Script faces redraw the whole frame during `update()`. They do not use the
+double-buffer reseed hook (`needsDoubleBuffer()` stays false, `beginFrame()` is
+a no-op), which keeps the script contract simple and avoids partial-frame
+artifacts.
+
+### 7. Notifications are an overlay, not a clockface
+
+Home Assistant notifications are stored in `ClockwiseComponent` and rendered
+after the active face's `update()` as a bottom 10 px bar (y=54..63). Face text
+state is saved/restored around the overlay, and the face keeps running
+underneath; expiry simply stops drawing the overlay. Non-scrolling messages are
+limited to about 10 characters on the 64 px width.
+
+### 8. Third-party libraries come from PlatformIO, not vendored source
+
+`components/clockwise/__init__.py` registers dependencies with
+`cg.add_library()` (emitting `lib_deps`):
+
+| Dependency | Reference | Why |
+|---|---|---|
+| Berry | `https://github.com/berry-lang/berry.git#10dea6a6d1551b141c4de7e18c5593034c7b1e2b` | No suitable PlatformIO registry package exists. Upstream newer than this commit expects generated precompiled object tables; this commit builds in pure C with `BE_USE_PRECOMPILED_OBJECT=0`. |
+| littlefs | `anurag3301/littlefs@2.11.6` | PlatformIO registry package wrapping littlefs 2.11.3; pinned version. |
+
+Local files under `components/clockwise/` are limited to configuration and
+port glue:
+
+- `berry_conf.h` — minimal Berry configuration: 32-bit ints, single-precision
+  floats, no precompiled tables, no bytecode/file modules, no debug/perf
+  overhead, `BE_STACK_TOTAL_MAX=4000`, only `string`, `math`, `time`,
+  `global`, `sys`, and `gc` modules enabled.
+- `berry_glue.c` — native module table and minimal port functions.
+
+PlatformIO compiles upstream Berry sources from `src/`; upstream's
+`default/be_modtab.c` and `default/be_port.c` are outside `src/`, so their
+small equivalents live in `berry_glue.c`. The component directory is added to
+the include path so Berry's `#include "berry_conf.h"` resolves to our config.
+
+littlefs is compiled with `-DLFS_NO_DEBUG`, `-DLFS_NO_WARN`,
+`-DLFS_NO_ERROR`, and `-DLFS_NO_ASSERT` to keep logs and flash small.
+
+`lib/` remains only for project-local shared libraries (`cw-gfx-engine`,
+`cw-commons`), not third-party code. The Adafruit GFX core is the deliberate
+exception under `components/clockwise/gfx/`: the registry GFX library is
+Arduino-only and is excluded under ESP-IDF with `lib_compat_mode=strict`.
+
+The `clockwise.yaml` config keeps `toolchain: platformio` because the
+component relies on global `-I` flags added with `cg.add_build_flag()`;
+ESPHome's native-IDF backend drops those flags (noted in the YAML comment).
+
+### 9. Runtime control via ESPHome services
+
+`clockwise.yaml` exposes API services:
+
+- `upload_clockface_script(name, content)` — validates `[A-Za-z0-9_-]+` name
+  (with optional `.be`), writes/overwrites `<name>.be` in littlefs.
+- `list_clockface_scripts` — logs `*.be` files currently in littlefs.
+- `set_clockface(name)` — switches the active face by name (works for C++ and
+  script faces).
+- `show_notification` / `clear_notification` — bottom-bar overlay.
+
+The `select` entity "Active Clockface" (`select: platform: clockwise`) also
+switches by name. Its option list is built at boot from the registered faces
+(compiled C++ faces plus every `*.be` script in littlefs), so a script uploaded
+at runtime appears in Home Assistant after a device restart — no firmware
+reflash needed. Rotation also discovers and includes script faces
+automatically at boot.
+
+## Limitations / future work
+
+- Script faces have no native sprite blitter, custom fonts, or event bus;
+  encode sprites as rectangle runs (see `scripts/mario.be`) and draw with the
+  provided `cw_*` primitives instead of falling back to a new C++ face.
+- Berry execution is interpreted and slower than C++; performance-sensitive
+  scripts should use block primitives rather than per-pixel loops.
+- Updating a built-in script in `scripts/*.be` does not overwrite an existing
+  littlefs file (write-if-missing). Update it with
+  `upload_clockface_script` or use a new filename/clear the partition.
+- Script list changes require a reboot to register new faces.
+- The Berry version is intentionally pinned to a known-good pure-C build
+  commit; moving to newer upstream requires solving precompiled table
+  generation or maintaining patches.

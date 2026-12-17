@@ -1,0 +1,259 @@
+# Creating a clockface
+
+**New clockfaces for this firmware are Berry scripts** stored as `scripts/<name>.be`
+and seeded into the `scripts` littlefs partition. They are editable and
+uploadable without recompiling the firmware, previewable on the host, and
+discovered automatically at boot.
+
+Compiled C++ clockfaces (`cw-cf-*` repos registered in `clockwise.yaml`) are
+legacy: only the existing faces are still built that way. Migrate them to Berry
+when touching them, and do not start new faces in C++.
+
+- **Path A — create a new clockface** as a Berry script (`scripts/<name>.be`).
+- **Path B — migrate a legacy C++ clockface** to a Berry script.
+- **Appendix — legacy C++ reference** only for maintaining faces still compiled
+  from `clockwise.yaml`.
+
+## Path A — create a new clockface as a Berry script
+
+### 1. Understand the script contract
+
+Create `scripts/<name>.be`. The filename determines the face name at boot:
+`station.be` -> `Station`, `my_house.be` -> `My house`.
+
+```berry
+import string          # only if you use string.format()
+
+var state = 0          # module-level state lives for the active VM
+
+def setup()            # optional: called once when the face is activated
+  state = 0
+  cw_clear(0x0000)
+end
+
+def update()           # required: called every frame (~30 fps)
+  cw_clear(0x0000)     # scripts redraw the full frame each update()
+  cw_text(2, 20, string.format("%02d:%02d", cw_hour(), cw_minute()), 0xFFFF, 1)
+end
+```
+
+Rules to know:
+
+- `setup()` is optional; `update()` is required.
+- `update()` must redraw the whole frame; script faces are not double-buffered
+  and there is no `beginFrame()` hook.
+- Declare function locals with `var` (for example `var x = 0`). Unqualified
+  assignments to names declared at module scope update those variables.
+- Each activation creates a fresh Berry VM, so script globals start clean and
+  `setup()` runs again whenever the face is selected.
+- Module imports available in the pinned build include `string`, `math`,
+  `time`, `global`, `sys`, and `gc`.
+- Keep critical content out of `y=54..63` if notifications may be shown; the
+  overlay temporarily covers that bottom strip.
+
+### 2. Native API (`cw_*` globals)
+
+| Function | Description |
+|---|---|
+| `cw_clear(color)` | Fill whole screen (RGB565) |
+| `cw_pixel(x, y, color)` | Draw a pixel |
+| `cw_fill_rect(x, y, w, h, color)` | Filled rectangle (clips to screen) |
+| `cw_frame_rect(x, y, w, h, color)` | Rectangle outline |
+| `cw_line(x0, y0, x1, y1, color)` | Line |
+| `cw_circle(x, y, r, color)` | Circle outline |
+| `cw_fill_circle(x, y, r, color)` | Filled circle |
+| `cw_text(x, y, text, color, size [, bg])` | Text on built-in 5x7 font |
+| `cw_text_width(text, size)` | Pixel width of text |
+| `cw_width()`, `cw_height()` | Display size (64x64) |
+| `cw_millis()` | Milliseconds since boot |
+| `cw_hour()`, `cw_minute()`, `cw_second()` | Current time |
+| `cw_day()`, `cw_month()`, `cw_weekday()` | Current date (`cw_weekday()` 0 = Sunday) |
+| `cw_random(max)` | Random integer in `[0, max)` (0 if `max <= 0`) |
+| `cw_log(text)` | Log line (visible in `esphome logs`) |
+
+Colors are RGB565, for example:
+
+```berry
+def rgb(r, g, b)
+  return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
+end
+```
+
+`cw_text(x, y, text, color, size)` draws transparently; pass a sixth `bg`
+argument for an opaque background. The face's text state is not persisted
+between calls, so specify color/size on each call.
+
+### 3. Drawing and timing patterns
+
+- Use `cw_millis()` for animation deltas. Clamp/sanitize deltas (for example
+  fall back to 32 ms if `dt > 500` or `dt < 0`).
+- Module-level lists/maps hold state; use `.push(value)` and `list[i]`.
+- Use integer math where possible (`int(x)` truncates; `/` produces a real).
+  `math` provides `sin`, `cos`, `floor`, `ceil`, etc.
+- Prefer block primitives (`cw_fill_rect`, `cw_text`) over per-pixel loops in
+  Berry, and precompute static tables/shapes in `setup()`.
+- Sprites have no native blitter: encode them as rectangle runs (see
+  `scripts/mario.be`) or procedural drawing.
+- Complete references: `scripts/station.be` (sky gradient, time-of-day
+  logic, animated train), `scripts/matrix.be` (glyph columns), `scripts/snoopy.be`
+  and `scripts/christmas.be`.
+
+### 4. Preview locally (no flashing)
+
+`tools/preview_berry.py` renders the script on the host with a mock of the
+`cw_*` API and writes an animated GIF:
+
+```bash
+cd ~/git/clockwise_project/clockwise-esphome
+uv run --with pillow python tools/preview_berry.py scripts/my_face.be --out /tmp/my_face.gif
+# useful options: --time 23:30 --seconds 6 --warmup-ms 1000 --scale 4
+```
+
+The first run needs the Berry sources fetched by a normal firmware compile
+(`uv run esphome compile clockwise.yaml`); the host CLI is cached in
+`.esphome/berry-cli/`. Check both day and night times if the face reacts to the
+clock.
+
+### 5. Register and deploy the script
+
+Scripts do **not** need a `clockwise.yaml` entry and there is no `symlink://`
+source: put the file in `clockwise-esphome/scripts/`. On boot the component
+builds a table of `scripts/*.be`, seeds any missing file into littlefs
+(write-if-missing), discovers every `*.be` in littlefs, and registers it under
+the derived display name. The "Active Clockface" select entity and rotation
+include script faces automatically.
+
+Option 1 — built-in script:
+
+1. Save it as `scripts/my_face.be` in the firmware repo.
+2. Compile and flash/OTA the firmware (`uv run esphome compile clockwise.yaml`,
+   then `uv run esphome upload clockwise.yaml`) and reboot.
+3. Existing littlefs files are **not** overwritten by seeding. To update an
+   already-seeded script, overwrite it via `upload_clockface_script` /
+   `tools/upload_berry.py`, or use a new filename.
+
+Option 2 — runtime upload:
+
+1. Upload and reactivate an existing script without reflashing:
+
+   ```bash
+   uv run python tools/upload_berry.py scripts/my_face.be
+   # override the device or face name if needed:
+   uv run python tools/upload_berry.py scripts/my_face.be --host matrix-display.local --face "My face"
+   ```
+
+   The tool writes the script to littlefs and reactivates the matching face.
+   A brand-new filename still needs a reboot to be discovered at boot.
+
+2. Or call the ESPHome API services directly:
+   - `upload_clockface_script` with `name` (for example `my_face`) and
+     `content` (the script source), then reboot.
+   - `list_clockface_scripts` to confirm the file exists.
+   - `set_clockface(name)` with the derived display name (e.g. `My face`).
+3. Watch `uv run esphome logs clockwise.yaml` for runtime output:
+   - `[My face] loaded script 'my_face.be' (...)` on success
+   - `[My face] compile error: ...` for Berry syntax/compile errors
+   - `[My face] update() error: ...` if the script throws at runtime
+
+Note: a syntax error in `*.be` is not caught by `esphome compile` because
+scripts are compiled by Berry on the device when the face is activated; use
+`tools/preview_berry.py` to catch it on the host first.
+
+### New clockface checklist
+
+- [ ] File saved as `scripts/<name>.be` with a valid name (`[A-Za-z0-9_-]+`) and
+      the intended display name derived from the filename.
+- [ ] `update()` redraws the entire 64x64 frame (including background).
+- [ ] All function-local variables are declared with `var`.
+- [ ] Time deltas are guarded against large jumps.
+- [ ] Colors are valid RGB565 values.
+- [ ] Important content avoids the bottom 10 px (y=54..63) if notifications
+      may be shown.
+- [ ] Previewed at day/night (or relevant simulation options) with
+      `tools/preview_berry.py`.
+- [ ] Verified in `esphome logs` after selecting the face.
+
+## Path B — migrate a legacy C++ clockface to Berry
+
+Use Path A to write the script in `scripts/<name>.be`; keep this mapping handy
+while translating the old C++ face.
+
+| C++ / Adafruit_GFX | Berry script |
+|---|---|
+| `_display->fillScreen(c)` | `cw_clear(c)` |
+| `_display->drawPixel(x, y, c)` | `cw_pixel(x, y, c)` |
+| `_display->fillRect(x, y, w, h, c)` | `cw_fill_rect(x, y, w, h, c)` |
+| `_display->drawRect(x, y, w, h, c)` | `cw_frame_rect(x, y, w, h, c)` |
+| `_display->drawLine(x0, y0, x1, y1, c)` | `cw_line(x0, y0, x1, y1, c)` |
+| `_display->drawCircle(x, y, r, c)` | `cw_circle(x, y, r, c)` |
+| `_display->fillCircle(x, y, r, c)` | `cw_fill_circle(x, y, r, c)` |
+| `setFont` + `setCursor` + `print` | `cw_text(x, y, text, color, size [, bg])` (built-in 5x7 font only) |
+| text pixel width | `cw_text_width(text, size)` |
+| `_display->width()` / `height()` | `cw_width()` / `cw_height()` |
+| `millis()` | `cw_millis()` |
+| `random(max)` | `cw_random(max)` (0..max-1; returns 0 if `max <= 0`) |
+| `dateTime->getHour()` | `cw_hour()` |
+| `dateTime->getMinute()` | `cw_minute()` |
+| `dateTime->getSecond()` | `cw_second()` |
+| `dateTime->getDay()` | `cw_day()` |
+| `dateTime->getMonth()` | `cw_month()` |
+| `dateTime->getWeekday()` | `cw_weekday()` (0 = Sunday) |
+| `ESP_LOGI(...)` | `cw_log(text)` (shows in `esphome logs`) |
+
+Migration notes:
+
+- Replace the C++ `setup()` with a Berry `setup()` that initializes arrays and
+  constants and clears the screen.
+- Replace `update()` with a full-frame redraw using `cw_millis()` for time
+  deltas.
+- Replace member arrays/structs with Berry lists or maps; keep state at module
+  scope.
+- Convert `PROGMEM` bitmaps/sprites into rectangle runs (as in
+  `scripts/mario.be`) or procedural drawing. Custom `GFXfont` fonts become
+  `cw_text` or hand-drawn bitmaps; event handling has no script equivalent.
+- Once the script face is live and verified, remove the old C++ entry from
+  `clockwise.yaml` if the legacy repo is no longer needed.
+
+## Appendix — legacy C++ clockfaces (maintenance reference)
+
+Only maintain existing compiled faces this way; new faces must be scripts.
+
+A C++ clockface directory must expose `class Clockface : public IClockface`:
+
+```cpp
+// Clockface.h
+#pragma once
+#include <Arduino.h>
+#include <Adafruit_GFX.h>
+#include <IClockface.h>
+#include <CWDateTime.h>
+
+class Clockface : public IClockface {
+ public:
+  Clockface(Adafruit_GFX* display);
+  void setup(CWDateTime* dateTime) override;
+  void update() override;
+  // Optional, for incremental faces on double-buffered targets:
+  void beginFrame() override {}
+  bool needsDoubleBuffer() const override { return false; }
+};
+```
+
+Legacy faces are registered in `clockwise.yaml` under `clockwise.clockfaces`:
+
+```yaml
+clockwise:
+  clockfaces:
+    - name: "House"
+      source: "symlink://../cw-cf-house"
+      needs_double_buffer: true
+```
+
+`source` is resolved relative to `clockwise.yaml`; never commit absolute paths.
+If the face only draws deltas over a persistent background and relies on the
+double buffer, set `needs_double_buffer: true` and implement `beginFrame()` to
+repaint the static background before `update()`.
+
+C++ faces can use `Locator::getDisplay()`, sprites, `cw-gfx-engine`,
+`cw-commons`, the event bus, custom fonts, and `beginFrame()`/double-buffer
+control.
