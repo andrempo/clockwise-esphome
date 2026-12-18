@@ -820,10 +820,9 @@ code {
 
 .faces-grid {
   --gap: 1.25rem;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
-  justify-content: center;
   gap: var(--gap);
 }
 
@@ -831,7 +830,6 @@ code {
   --accent: var(--green);
   position: relative;
   display: flex;
-  flex: 0 1 calc((100% - 3 * var(--gap)) / 4 - 0.5px);
   flex-direction: column;
   min-width: 0;
   padding: 0.8rem 0.8rem 0.95rem;
@@ -1570,8 +1568,8 @@ code {
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1108px) {
-  .face-card {
-    flex-basis: calc((100% - 2 * var(--gap)) / 3 - 0.5px);
+  .faces-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -1655,8 +1653,8 @@ code {
 }
 
 @media (max-width: 838px) {
-  .face-card {
-    flex-basis: calc((100% - var(--gap)) / 2 - 0.5px);
+  .faces-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -1734,8 +1732,8 @@ code {
 }
 
 @media (max-width: 540px) {
-  .face-card {
-    flex-basis: 100%;
+  .faces-grid {
+    grid-template-columns: 1fr;
   }
 }
 
