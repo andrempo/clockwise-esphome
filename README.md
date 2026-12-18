@@ -7,6 +7,8 @@ ESP32 HUB75 64x64 LED matrix wall clock.
 
 - [`docs/architecture.md`](docs/architecture.md) — runtime architecture and
   design decisions (script VM, littlefs partition, PlatformIO deps, API).
+- [`docs/web-panel.md`](docs/web-panel.md) — standalone local HTTP control panel
+  (endpoints, littlefs-backed UI, persistence, memory footprint).
 - [`docs/migrating-a-clockface.md`](docs/migrating-a-clockface.md) — how to
   create a new clockface as a Berry script (and migrate legacy C++ faces).
 
@@ -50,10 +52,26 @@ port glue minimal in `components/clockwise/`.
 |---|---|---|
 | `app0` / `app1` | 1.5 MB each | OTA firmware slots |
 | `nvs` | 64 KB | ESPHome preferences |
-| `scripts` | 896 KB | littlefs: Berry clockface scripts (`*.be`) |
+| `scripts` | 896 KB | littlefs: Berry clockface scripts (`*.be`) and `/web/index.html` |
 
 Changing the partition table requires a one-time USB flash (OTA updates only
 replace the app slot).
+
+## Local web control panel (standalone)
+
+By default the firmware serves a mobile-first control panel at
+`http://matrix-display.local/` (or the device IP) from its own minimal HTTP
+server — no Home Assistant required. The page source is
+[`web/index.html`](web/index.html); it is seeded into littlefs at
+`/web/index.html` on boot when missing and served in chunks, so UI edits do not
+need a firmware rebuild once uploaded to littlefs.
+
+The panel is centered on switching clockfaces by tapping a large name list,
+with brightness, rotation, notifications, `.be` script upload (streaming with
+progress), live status (active face, time sync, heap, IP), and restart in
+secondary cards. See [`docs/web-panel.md`](docs/web-panel.md) for endpoints and
+design notes. The ESPHome API remains enabled by default and mirrors the same
+state; NVS persists active face, brightness, rotation, and interval.
 
 ## Script clockfaces (Berry)
 
@@ -157,8 +175,9 @@ Home Assistant actions (ESPHome API services):
 - `list_clockface_scripts` — logs the scripts present in littlefs.
 - `set_clockface(name)` — switches the active clockface by name at runtime.
 
-The `select` entity "Active Clockface" also switches by name. Script faces
-are included in the clockface rotation automatically.
+The `select` entity "Active Clockface" also switches by name, and the local web
+panel calls the same component methods. Script faces are included in the
+clockface rotation automatically.
 
 To upload a local script from the command line (writes it to littlefs and
 reactivates the matching face so the change takes effect immediately):

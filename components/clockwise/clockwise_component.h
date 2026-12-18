@@ -8,10 +8,14 @@
 #include "CWDateTimeESPTime.h"
 #include "clockface_manager.h"
 #include <Adafruit_GFX.h>
+#include <atomic>
+#include <cstdint>
 #include <string>
 
 namespace esphome {
 namespace clockwise_component {
+
+class ClockwiseWebServer;
 
 class ESPHomeGFXWrapper : public Adafruit_GFX {
  private:
@@ -77,18 +81,61 @@ class ESPHomeGFXWrapper : public Adafruit_GFX {
 
 class ClockwiseComponent : public Component {
  private:
+  friend class ClockwiseWebServer;
+
   ClockfaceManager _manager;
   CWDateTime* _cwDateTime{nullptr};
   ESPHomeGFXWrapper* _gfxWrapper{nullptr};
-   esphome::display::Display* _matrixDisplay{nullptr};
-   esphome::time::RealTimeClock* _rtc{nullptr};
-   std::string _notifText;
-   uint32_t _notifStartMs{0};
-   uint32_t _notifDurationMs{0};
-   ESPPreferenceObject _facePref_;
-   void renderNotification_();
-   void loadSavedFace_();
-   void saveActiveFace_(const char *name);
+  esphome::display::Display* _matrixDisplay{nullptr};
+  esphome::time::RealTimeClock* _rtc{nullptr};
+  std::string _notifText;
+  uint32_t _notifStartMs{0};
+  uint32_t _notifDurationMs{0};
+  ESPPreferenceObject _facePref_;
+  ESPPreferenceObject _brightnessPref_;
+  ESPPreferenceObject _rotationPref_;
+
+  uint8_t _initialBrightness{32};
+  std::atomic<uint8_t> _brightness_{32};
+  std::atomic<bool> _notifActive_{false};
+  bool _brightnessApplyPending_{false};
+  uint16_t _webPanelPort{80};
+  ClockwiseWebServer* _webServer{nullptr};
+  bool _webStartAttempted_{false};
+  uint32_t _lastWebStartAttemptMs_{0};
+
+  // Main-loop command queue fed by HTTP handlers (httpd runs in its own task).
+  std::atomic<int> _pendingFace_{-1};
+  std::atomic<int> _pendingBrightness_{-1};
+  std::atomic<int> _pendingRotation_{-1};
+  std::atomic<uint32_t> _pendingIntervalMs_{0};
+  std::atomic<bool> _pendingClearNotification_{false};
+  std::atomic<bool> _pendingReboot_{false};
+  bool _rebootScheduled_{false};
+  uint32_t _rebootAtMs_{0};
+  std::atomic_flag _notifLock_ = ATOMIC_FLAG_INIT;
+  bool _pendingNotification_{false};
+  char _pendingNotifText_[129]{};
+  uint32_t _pendingNotifDurationMs_{0};
+
+  void renderNotification_();
+  void loadSavedFace_();
+  void saveActiveFace_(const char *name);
+  void loadSavedSettings_();
+  void saveBrightness_();
+  void saveRotation_();
+  void applyBrightness_();
+  void processPendingCommands_();
+  void startWebPanelIfNeeded_();
+
+  // HTTP-task entry points (validated by ClockwiseWebServer, applied in loop()).
+  void requestFaceChange_(int index);
+  void requestBrightnessChange_(uint8_t value);
+  void requestRotationChange_(bool enabled);
+  void requestIntervalChange_(uint32_t ms);
+  void requestNotification_(const char *msg, uint32_t durationMs);
+  void requestClearNotification_();
+  void requestReboot_();
 
  public:
   ClockwiseComponent() = default;
@@ -98,13 +145,21 @@ class ClockwiseComponent : public Component {
   void dump_config() override;
   void set_matrix_display(esphome::display::Display* display) { _matrixDisplay = display; }
   void set_time(esphome::time::RealTimeClock* rtc_) { _rtc = rtc_; }
+  void set_initial_brightness(uint8_t value) { _initialBrightness = value; }
+  void set_web_panel_port(uint16_t port) { _webPanelPort = port; }
   ClockfaceManager& get_manager() { return _manager; }
 
   // Entity-facing wrappers — delegate to ClockfaceManager
   void set_active_face(int index);
   void set_active_face_by_name(const std::string &name);
-  void set_rotation(bool enabled) { _manager.setRotation(enabled); }
-  void set_rotation_interval(unsigned long ms) { _manager.setIntervalMs(ms); }
+  void set_rotation(bool enabled);
+  void set_rotation_interval(unsigned long ms);
+  bool rotation_enabled() const { return _manager.rotationEnabled(); }
+  unsigned long rotation_interval_ms() const { return _manager.intervalMs(); }
+  void set_brightness(uint8_t value);
+  uint8_t get_brightness() const { return _brightness_.load(); }
+  bool notification_active() const { return _notifActive_.load(); }
+  bool time_valid() const { return _rtc != nullptr && _rtc->now().is_valid(); }
   void showNotification(const std::string &msg, uint32_t durationMs);
   void clearNotification();
   bool hasActiveNotification() const;

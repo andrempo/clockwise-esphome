@@ -18,6 +18,13 @@ clockwise:
   id: clockwise_1
   matrix_display: matrix_display
   time: sntp_time
+  # First-boot brightness; later values restore from NVS (keep in sync with
+  # the display brightness below for the very first frame).
+  initial_brightness: 32
+  # Standalone HTTP control panel (http://matrix-display.local/). The HTML/JS
+  # lives in web/index.html, is seeded into littlefs and served in chunks.
+  web_panel:
+    port: 80
   clockfaces:
     # All clockfaces are Berry scripts under scripts/*.be (seeded into littlefs)
     # e.g. scripts/house.be -> "House", scripts/glyphrain.be -> "Glyphrain"
@@ -166,11 +173,12 @@ number:
     min_value: 0
     max_value: 255
     step: 1
-    initial_value: 32
-    optimistic: true
+    update_interval: 5s
     set_action:
       - lambda: |-
-          id(matrix_display)->set_brightness((uint8_t)x);
+          id(clockwise_1).set_brightness((uint8_t)x);
+    lambda: |-
+      return id(clockwise_1).get_brightness();
 
   - platform: template
     name: "Clockface Rotation Interval"
@@ -179,10 +187,11 @@ number:
     min_value: 10
     max_value: 3600
     step: 10
+    update_interval: 5s
     set_action:
       then:
         - lambda: |-
-            id(clockwise_1).set_rotation_interval((int)x * 1000);
+            id(clockwise_1).set_rotation_interval((unsigned long)x * 1000UL);
     lambda: |-
       return id(clockwise_1).get_manager().intervalMs() / 1000.0;
 

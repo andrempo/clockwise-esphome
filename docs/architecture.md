@@ -17,13 +17,15 @@ clockwise.yaml
   ├── HUB75 display (64x64, double buffer, 32 ms update)
   ├── SNTP time source
   ├── ESPHome API services (set_clockface, upload/list scripts, notifications)
+  ├── standalone HTTP panel (esp_http_server, port 80, /web/index.html)
   └── clockwise component
-        ├── ClockwiseComponent
+        ├── ClockwiseComponent (main-loop command queue, NVS settings)
         │     ├── ESPHomeGFXWrapper (Adafruit_GFX -> ESPHome Display)
         │     ├── SDL-free notification overlay (bottom 10 px)
         │     └── ClockfaceManager
         │           ├── C++ faces (generated wrapper per yaml entry)
         │           └── ScriptClockface per littlefs "*.be" file
+        ├── ClockwiseWebServer (thin JSON/query handlers -> component queue)
         └── ScriptStorage (littlefs over the "scripts" partition)
 ```
 
@@ -74,8 +76,9 @@ At `ClockwiseComponent::setup()`:
 
 1. C++ faces are registered from the generated `clockface_registry`.
 2. `ScriptStorage::init()` mounts littlefs (formatting if needed).
-3. Embedded built-in scripts from the repo's `scripts/*.be` are seeded with
-   write-if-missing semantics (existing files are never overwritten).
+3. Embedded built-in scripts from the repo's `scripts/*.be` and the web UI
+   from `web/index.html` are seeded with write-if-missing semantics (existing
+   files are never overwritten; the UI lives at `/web/index.html`).
 4. Every `*.be` file in littlefs root is listed, sorted, and registered as a
    `ScriptClockface`.
 5. The display name is derived from the filename: `matrix.be` -> `Matrix`,
@@ -170,7 +173,22 @@ The `clockwise.yaml` config keeps `toolchain: platformio` because the
 component relies on global `-I` flags added with `cg.add_build_flag()`;
 ESPHome's native-IDF backend drops those flags (noted in the YAML comment).
 
-### 9. Runtime control via ESPHome services
+### 9. Runtime control via ESPHome services and local HTTP panel
+
+The ESPHome API stays enabled by default; its services and entities share the
+same `ClockwiseComponent` state as the standalone web panel, so either front
+end sees the other's changes and both persist settings in NVS.
+
+`ClockwiseWebServer` is a deliberately small `esp_http_server` integration
+(port 80, 2 client sockets, 4 KB task stack, fixed stack buffers, no ESPHome
+`web_server` component). Handlers queue mutations for the main loop instead of
+touching display/Berry state from the HTTP task; script uploads stream to a
+temporary littlefs file and rename atomically. littlefs is compiled with
+`-DLFS_THREADSAFE` and a recursive mutex so HTTP file access is safe alongside
+main-loop script loading. The UI itself is `web/index.html`: a self-contained
+mobile page seeded into littlefs and streamed in 256-byte chunks, so it can be
+updated independently of the firmware. See [`web-panel.md`](web-panel.md) for
+the endpoint contract and v1 scope.
 
 `clockwise.yaml` exposes API services:
 
@@ -187,6 +205,10 @@ switches by name. Its option list is built at boot from the registered faces
 at runtime appears in Home Assistant after a device restart — no firmware
 reflash needed. Rotation also discovers and includes script faces
 automatically at boot.
+
+The local HTTP panel exposes the same operations on `http://<device>/` (see
+[`web-panel.md`](web-panel.md)); no Home Assistant connection is required for
+face switching, brightness, rotation, notifications, script upload, or restart.
 
 ## Limitations / future work
 
