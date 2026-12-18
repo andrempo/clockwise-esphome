@@ -3,6 +3,7 @@
 #ifdef USE_ESP32
 
 #include "clockwise_component.h"
+#include "posix_tz_parse.h"
 #include "script_storage.h"
 
 #include "esphome/core/log.h"
@@ -31,6 +32,9 @@ static constexpr size_t QUERY_BUF_SIZE = 512;
 // URL-encoded 128-byte max notification message (worst case 3x) still fits.
 static constexpr size_t PARAM_BUF_SIZE = 400;
 static constexpr size_t MAX_SCRIPT_UPLOAD = 128 * 1024;
+static constexpr size_t MAX_WEB_UI_UPLOAD = 128 * 1024;
+
+enum class UploadResult : uint8_t { OK, RECV_ERROR, WRITE_ERROR, FINALIZE_ERROR };
 
 void safeClose(httpd_handle_t hd, int sockfd) {
   (void) hd;
@@ -191,6 +195,28 @@ bool parseBool(const char *text, bool &out) {
   return false;
 }
 
+UploadResult receiveBodyToWriter(httpd_req_t *req, ScriptStorage *storage, ScriptWriter &writer) {
+  char buffer[512];
+  size_t remaining = req->content_len;
+  int timeouts = 0;
+  while (remaining > 0) {
+    size_t want = remaining < sizeof(buffer) ? remaining : sizeof(buffer);
+    int received = httpd_req_recv(req, buffer, want);
+    if (received == HTTPD_SOCK_ERR_TIMEOUT) {
+      if (++timeouts > 3)
+        return UploadResult::RECV_ERROR;
+      continue;
+    }
+    if (received <= 0)
+      return UploadResult::RECV_ERROR;
+    timeouts = 0;
+    if (!storage->writeScriptChunk(writer, buffer, (size_t) received))
+      return UploadResult::WRITE_ERROR;
+    remaining -= (size_t) received;
+  }
+  return storage->finishScriptWriter(writer) ? UploadResult::OK : UploadResult::FINALIZE_ERROR;
+}
+
 }  // namespace
 
 bool ClockwiseWebServer::start() {
@@ -234,9 +260,12 @@ bool ClockwiseWebServer::start() {
   reg("/api/brightness", HTTP_POST, brightnessHandler_);
   reg("/api/rotation", HTTP_POST, rotationHandler_);
   reg("/api/interval", HTTP_POST, intervalHandler_);
+  reg("/api/timeformat", HTTP_POST, timeFormatHandler_);
+  reg("/api/timezone", HTTP_POST, timezoneHandler_);
   reg("/api/notification", HTTP_POST, notificationHandler_);
   reg("/api/notification/clear", HTTP_POST, notificationClearHandler_);
   reg("/api/script", HTTP_POST, scriptHandler_);
+  reg("/api/ui", HTTP_POST, webUiHandler_);
   reg("/api/restart", HTTP_POST, restartHandler_);
 
   ESP_LOGI(TAG, "HTTP panel listening on port %u (2 client sockets)", (unsigned) _port);
@@ -274,9 +303,21 @@ esp_err_t ClockwiseWebServer::statusHandler_(httpd_req_t *req) {
   auto &cw = *self->_parent;
   auto &mgr = cw.get_manager();
 
-  char face[160];
+  char face[96];
   if (!escapeJsonString(mgr.activeName(), face, sizeof(face)))
     snprintf(face, sizeof(face), "?");
+
+  esphome::ESPTime now = cw._rtc ? cw._rtc->now() : esphome::ESPTime{};
+  bool time_valid = now.is_valid();
+  char local_time[12] = "--:--:--";
+  if (time_valid)
+    snprintf(local_time, sizeof(local_time), "%02d:%02d:%02d", now.hour, now.minute, now.second);
+
+  char tz[64];
+  cw.get_timezone_posix(tz, sizeof(tz));
+  char tz_json[96];
+  if (!escapeJsonString(tz, tz_json, sizeof(tz_json)))
+    snprintf(tz_json, sizeof(tz_json), "?");
 
   char ip[network::IP_ADDRESS_BUFFER_SIZE] = "";
   auto ips = network::get_ip_addresses();
@@ -288,16 +329,18 @@ esp_err_t ClockwiseWebServer::statusHandler_(httpd_req_t *req) {
   }
   bool wifi_connected = network::is_connected();
 
-  char body[768];
+  char body[960];
   snprintf(body, sizeof(body),
            "{\"ok\":true,\"face\":\"%s\",\"face_index\":%d,\"face_count\":%d,"
            "\"rotation\":%s,\"interval_ms\":%lu,\"brightness\":%u,"
-           "\"time_valid\":%s,\"notif_active\":%s,"
-           "\"wifi_connected\":%s,\"ip\":\"%s\","
+           "\"use24h\":%s,\"time_valid\":%s,\"local_time\":\"%s\","
+           "\"timezone\":\"%s\",\"utc_offset_seconds\":%ld,"
+           "\"notif_active\":%s,\"wifi_connected\":%s,\"ip\":\"%s\","
            "\"heap_free\":%lu,\"heap_largest\":%lu,\"uptime_s\":%lu}",
            face, mgr.activeIndex(), mgr.count(), mgr.rotationEnabled() ? "true" : "false",
            (unsigned long) mgr.intervalMs(), (unsigned) cw.get_brightness(),
-           cw.time_valid() ? "true" : "false", cw.notification_active() ? "true" : "false",
+           cw.get_use_24h() ? "true" : "false", time_valid ? "true" : "false", local_time, tz_json,
+           (long) esphome::ESPTime::timezone_offset(), cw.notification_active() ? "true" : "false",
            wifi_connected ? "true" : "false", ip,
            (unsigned long) heap_caps_get_free_size(MALLOC_CAP_8BIT),
            (unsigned long) heap_caps_get_largest_free_block(MALLOC_CAP_8BIT),
@@ -400,6 +443,44 @@ esp_err_t ClockwiseWebServer::intervalHandler_(httpd_req_t *req) {
   return sendJson(req, body);
 }
 
+esp_err_t ClockwiseWebServer::timeFormatHandler_(httpd_req_t *req) {
+  auto *self = static_cast<ClockwiseWebServer *>(req->user_ctx);
+  char value[PARAM_BUF_SIZE];
+  bool enabled = false;
+  if (!getQueryParam(req, "use24h", value, sizeof(value)) || !parseBool(value, enabled))
+    return sendError(req, "400 Bad Request", "use24h must be 0 or 1");
+
+  self->_parent->requestUse24hChange_(enabled);
+  return sendJson(req, enabled ? "{\"ok\":true,\"use24h\":true}"
+                               : "{\"ok\":true,\"use24h\":false}");
+}
+
+esp_err_t ClockwiseWebServer::timezoneHandler_(httpd_req_t *req) {
+  auto *self = static_cast<ClockwiseWebServer *>(req->user_ctx);
+  char value[PARAM_BUF_SIZE];
+  if (!getQueryParam(req, "posix", value, sizeof(value)))
+    return sendError(req, "400 Bad Request", "missing posix timezone");
+
+  bool reset = value[0] == '\0' || strcmp(value, "__default__") == 0;
+  if (!reset) {
+    if (strlen(value) >= 64)
+      return sendError(req, "400 Bad Request", "timezone string too long (max 63 chars)");
+    esphome::time::ParsedTimezone parsed{};
+    if (!parse_posix_tz(value, parsed))
+      return sendError(req, "400 Bad Request", "invalid POSIX timezone");
+  }
+
+  self->_parent->requestTimezoneChange_(reset ? "" : value);
+  char escaped[96];
+  if (reset)
+    escaped[0] = '\0';
+  else if (!escapeJsonString(value, escaped, sizeof(escaped)))
+    snprintf(escaped, sizeof(escaped), "?");
+  char body[192];
+  snprintf(body, sizeof(body), "{\"ok\":true,\"timezone\":\"%s\"}", escaped);
+  return sendJson(req, body);
+}
+
 esp_err_t ClockwiseWebServer::notificationHandler_(httpd_req_t *req) {
   auto *self = static_cast<ClockwiseWebServer *>(req->user_ctx);
   char message[PARAM_BUF_SIZE];
@@ -446,40 +527,47 @@ esp_err_t ClockwiseWebServer::scriptHandler_(httpd_req_t *req) {
   if (!storage->openScriptWriter(filename, writer))
     return sendError(req, "500 Internal Server Error", "failed to open script");
 
-  char buffer[512];
-  size_t remaining = req->content_len;
-  int timeouts = 0;
-  while (remaining > 0) {
-    size_t want = remaining < sizeof(buffer) ? remaining : sizeof(buffer);
-    int received = httpd_req_recv(req, buffer, want);
-    if (received == HTTPD_SOCK_ERR_TIMEOUT) {
-      if (++timeouts > 3) {
-        storage->abortScriptWriter(writer);
-        return ESP_FAIL;
-      }
-      continue;
-    }
-    if (received <= 0) {
-      storage->abortScriptWriter(writer);
-      return ESP_FAIL;
-    }
-    timeouts = 0;
-    if (!storage->writeScriptChunk(writer, buffer, (size_t) received)) {
-      storage->abortScriptWriter(writer);
-      return sendError(req, "500 Internal Server Error", "failed to write script");
-    }
-    remaining -= (size_t) received;
-  }
-
-  if (!storage->finishScriptWriter(writer)) {
+  UploadResult upload = receiveBodyToWriter(req, storage, writer);
+  if (upload != UploadResult::OK) {
     storage->abortScriptWriter(writer);
-    return sendError(req, "500 Internal Server Error", "failed to finalize script");
+    if (upload == UploadResult::WRITE_ERROR)
+      return sendError(req, "500 Internal Server Error", "failed to write script");
+    if (upload == UploadResult::FINALIZE_ERROR)
+      return sendError(req, "500 Internal Server Error", "failed to finalize script");
+    return ESP_FAIL;
   }
 
   char body[192];
   snprintf(body, sizeof(body),
            "{\"ok\":true,\"name\":\"%s\",\"bytes\":%u,\"reboot_required\":true}",
            filename.c_str(), (unsigned) writer.bytes);
+  return sendJson(req, body);
+}
+
+esp_err_t ClockwiseWebServer::webUiHandler_(httpd_req_t *req) {
+  auto *storage = &ScriptStorage::instance();
+  if (!storage->mounted() && !storage->init())
+    return sendError(req, "500 Internal Server Error", "littlefs not mounted");
+  if (req->content_len == 0)
+    return sendError(req, "400 Bad Request", "empty UI file");
+  if (req->content_len > MAX_WEB_UI_UPLOAD)
+    return sendError(req, "413 Payload Too Large", "UI file larger than 128 KB");
+
+  ScriptWriter writer;
+  if (!storage->openScriptWriter("web/index.html", writer))
+    return sendError(req, "500 Internal Server Error", "failed to open web UI");
+  UploadResult upload = receiveBodyToWriter(req, storage, writer);
+  if (upload != UploadResult::OK) {
+    storage->abortScriptWriter(writer);
+    if (upload == UploadResult::WRITE_ERROR)
+      return sendError(req, "500 Internal Server Error", "failed to write web UI");
+    if (upload == UploadResult::FINALIZE_ERROR)
+      return sendError(req, "500 Internal Server Error", "failed to finalize web UI");
+    return ESP_FAIL;
+  }
+
+  char body[96];
+  snprintf(body, sizeof(body), "{\"ok\":true,\"bytes\":%u}", (unsigned) writer.bytes);
   return sendJson(req, body);
 }
 

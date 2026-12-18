@@ -213,8 +213,9 @@ def update()
   end
 
   var h = cw_hour()
+  var h24 = cw_hour24()
   var m = cw_minute()
-  var pal = palettes[h % 6]
+  var pal = palettes[h24 % 6]
   var bg = pal[PL_BG]
   var fg = pal[PL_FG]
   var c1 = pal[PL_C1]
@@ -224,7 +225,7 @@ def update()
   cw_clear(bg)
 
   # Background composition: morph between previous and current minute layouts.
-  var mi = h * 60 + m
+  var mi = h24 * 60 + m
   var v = mi % 6
   var cur = layouts[v]
   var prev = layouts[(v + 5) % 6]

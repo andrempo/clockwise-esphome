@@ -253,6 +253,9 @@ bool ScriptStorage::openScriptWriter(const std::string &filename, ScriptWriter &
   if (final_len < 0 || (size_t) final_len >= sizeof(writer.final_path) || temp_len < 0 ||
       (size_t) temp_len >= sizeof(writer.temp_path))
     return false;
+  // Root scripts have no parent; web assets such as "web/index.html" do.
+  if (!ensureParentDir_(writer.temp_path))
+    return false;
   auto *file = new (std::nothrow) lfs_file_t;
   if (!file) {
     ESP_LOGE(TAG, "Out of memory opening '%s' for write", filename.c_str());

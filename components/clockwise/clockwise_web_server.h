@@ -31,9 +31,12 @@ class ClockwiseWebServer {
   static esp_err_t brightnessHandler_(httpd_req_t *req);
   static esp_err_t rotationHandler_(httpd_req_t *req);
   static esp_err_t intervalHandler_(httpd_req_t *req);
+  static esp_err_t timeFormatHandler_(httpd_req_t *req);
+  static esp_err_t timezoneHandler_(httpd_req_t *req);
   static esp_err_t notificationHandler_(httpd_req_t *req);
   static esp_err_t notificationClearHandler_(httpd_req_t *req);
   static esp_err_t scriptHandler_(httpd_req_t *req);
+  static esp_err_t webUiHandler_(httpd_req_t *req);
   static esp_err_t restartHandler_(httpd_req_t *req);
 };
 

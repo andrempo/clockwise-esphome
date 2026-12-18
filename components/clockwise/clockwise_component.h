@@ -94,6 +94,16 @@ class ClockwiseComponent : public Component {
   ESPPreferenceObject _facePref_;
   ESPPreferenceObject _brightnessPref_;
   ESPPreferenceObject _rotationPref_;
+  ESPPreferenceObject _time24Pref_;
+  ESPPreferenceObject _timezonePref_;
+
+  esphome::time::ParsedTimezone _defaultTimezone_{};
+  std::atomic<bool> _use24h_{true};
+  std::atomic<int> _pendingUse24h_{-1};
+  std::atomic_flag _timezoneLock_ = ATOMIC_FLAG_INIT;
+  char _timezonePosix_[64]{};
+  char _pendingTimezone_[64]{};
+  bool _pendingTimezoneSet_{false};
 
   uint8_t _initialBrightness{32};
   std::atomic<uint8_t> _brightness_{32};
@@ -122,8 +132,11 @@ class ClockwiseComponent : public Component {
   void loadSavedFace_();
   void saveActiveFace_(const char *name);
   void loadSavedSettings_();
+  void loadSavedTimeSettings_();
   void saveBrightness_();
   void saveRotation_();
+  void saveUse24h_();
+  void saveTimezone_();
   void applyBrightness_();
   void processPendingCommands_();
   void startWebPanelIfNeeded_();
@@ -133,6 +146,8 @@ class ClockwiseComponent : public Component {
   void requestBrightnessChange_(uint8_t value);
   void requestRotationChange_(bool enabled);
   void requestIntervalChange_(uint32_t ms);
+  void requestUse24hChange_(bool enabled);
+  void requestTimezoneChange_(const char *posix);
   void requestNotification_(const char *msg, uint32_t durationMs);
   void requestClearNotification_();
   void requestReboot_();
@@ -158,6 +173,11 @@ class ClockwiseComponent : public Component {
   unsigned long rotation_interval_ms() const { return _manager.intervalMs(); }
   void set_brightness(uint8_t value);
   uint8_t get_brightness() const { return _brightness_.load(); }
+  void set_use_24h(bool enabled);
+  bool get_use_24h() const { return _use24h_.load(); }
+  std::string set_timezone(const char *posix);
+  std::string set_timezone(const std::string &posix) { return set_timezone(posix.c_str()); }
+  void get_timezone_posix(char *out, size_t out_size);
   bool notification_active() const { return _notifActive_.load(); }
   bool time_valid() const { return _rtc != nullptr && _rtc->now().is_valid(); }
   void showNotification(const std::string &msg, uint32_t durationMs);

@@ -29,5 +29,6 @@ public:
 
   bool isAM() override;
   bool is24hFormat() override { return use24hFormat; }
+  void setUse24hFormat(bool use24h) { use24hFormat = use24h; }
 
 };

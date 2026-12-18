@@ -573,7 +573,7 @@ def update()
     curve = 1.0
   end
 
-  var hours = cw_hour() + cw_minute() / 60.0
+  var hours = cw_hour24() + cw_minute() / 60.0
   var pal = get_palette(hours)
 
   cw_clear(0x0000)

@@ -80,6 +80,18 @@ api:
       then:
         - lambda: |-
             ESP_LOGI("clockwise", "Scripts in littlefs: %s", id(clockwise_1).list_scripts().c_str());
+    - service: set_time_format
+      variables:
+        use_24h: bool
+      then:
+        - lambda: |-
+            id(clockwise_1).set_use_24h(use_24h);
+    - service: set_timezone
+      variables:
+        timezone: string
+      then:
+        - lambda: |-
+            ESP_LOGI("clockwise", "%s", id(clockwise_1).set_timezone(timezone).c_str());
 
 ota:
   - platform: esphome
@@ -216,3 +228,17 @@ switch:
             id(clockwise_1).set_rotation(false);
     lambda: |-
       return id(clockwise_1).get_manager().rotationEnabled();
+
+  - platform: template
+    name: "24 Hour Time"
+    id: use24h_switch
+    turn_on_action:
+      then:
+        - lambda: |-
+            id(clockwise_1).set_use_24h(true);
+    turn_off_action:
+      then:
+        - lambda: |-
+            id(clockwise_1).set_use_24h(false);
+    lambda: |-
+      return id(clockwise_1).get_use_24h();

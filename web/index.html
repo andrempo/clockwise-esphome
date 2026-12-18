@@ -95,7 +95,7 @@
   .section-label { display: block; color: var(--muted); font-size: 13px; margin: 12px 0 6px; }
   .control-row { display: flex; align-items: center; gap: 12px; }
   input[type="range"] { flex: 1; accent-color: var(--accent); height: 32px; }
-  input[type="number"], input[type="text"], input[type="file"] {
+  input[type="number"], input[type="text"], input[type="file"], select {
     width: 100%;
     padding: 11px 12px;
     border-radius: 12px;
@@ -103,7 +103,7 @@
     background: var(--bg);
     outline: none;
   }
-  input[type="number"]:focus, input[type="text"]:focus { border-color: var(--accent); }
+  input[type="number"]:focus, input[type="text"]:focus, select:focus { border-color: var(--accent); }
   input[type="number"].short { width: 120px; }
   input[type="file"] { padding: 9px; color: var(--muted); }
   input[type="file"]::file-selector-button {
@@ -204,6 +204,21 @@
   </section>
 
   <section class="card">
+    <h2>Data e hora</h2>
+    <label class="switch-row">
+      <span>Formato 24 horas<br><span class="muted" style="font-size:12px">Desligado: horas de 01 a 12</span></span>
+      <input id="use24h" class="toggle" type="checkbox" aria-label="Formato 24 horas">
+    </label>
+    <label class="section-label" for="tzSelect">Fuso horário</label>
+    <select id="tzSelect" aria-label="Fuso horário"></select>
+    <div id="tzCustomRow" class="stack" style="display:none; margin-top:10px">
+      <input id="tzCustom" type="text" maxlength="63" placeholder="POSIX TZ, ex.: EST5EDT,M3.2.0,M11.1.0" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="tzApply" class="btn-primary" type="button">Aplicar fuso personalizado</button>
+    </div>
+    <p class="hint">Agora no dispositivo: <span id="localTime">—</span> · <span id="utcOffset">—</span> · <span id="tzActive">—</span></p>
+  </section>
+
+  <section class="card">
     <h2>Notificação</h2>
     <div class="stack">
       <input id="notifMsg" type="text" maxlength="128" placeholder="Mensagem na base da matriz" autocomplete="off">
@@ -262,6 +277,14 @@
     brightnessVal: $('brightnessVal'),
     rotation: $('rotation'),
     interval: $('interval'),
+    use24h: $('use24h'),
+    tzSelect: $('tzSelect'),
+    tzCustomRow: $('tzCustomRow'),
+    tzCustom: $('tzCustom'),
+    tzApply: $('tzApply'),
+    localTime: $('localTime'),
+    utcOffset: $('utcOffset'),
+    tzActive: $('tzActive'),
     notifMsg: $('notifMsg'),
     notifDur: $('notifDur'),
     notifSend: $('notifSend'),
@@ -292,7 +315,41 @@
     statusBusy: false,
     faceSeq: 0,
     faceSettleUntil: 0,
+    use24hSettleUntil: 0,
+    tzEditing: false,
   };
+
+  const TZ_CUSTOM = '__custom__';
+  const TZ_PRESETS = [
+    { value: '', label: 'Padrão do firmware' },
+    { value: 'UTC0', label: 'UTC (UTC+0)' },
+    { value: '<-02>2', label: 'Fernando de Noronha (UTC-2)' },
+    { value: '<-03>3', label: 'Brasília / São Paulo (UTC-3)' },
+    { value: '<-04>4', label: 'Manaus (UTC-4)' },
+    { value: '<-05>5', label: 'Rio Branco / Bogotá / Lima (UTC-5)' },
+    { value: '<-04>4<-03>,M9.1.6/24,M4.1.6/24', label: 'Santiago (UTC-4/-3)' },
+    { value: 'CST6', label: 'Cidade do México (UTC-6)' },
+    { value: 'EST5EDT,M3.2.0,M11.1.0', label: 'Nova York (UTC-5/-4)' },
+    { value: 'CST6CDT,M3.2.0,M11.1.0', label: 'Chicago (UTC-6/-5)' },
+    { value: 'MST7MDT,M3.2.0,M11.1.0', label: 'Denver (UTC-7/-6)' },
+    { value: 'PST8PDT,M3.2.0,M11.1.0', label: 'Los Angeles (UTC-8/-7)' },
+    { value: 'HST10', label: 'Honolulu (UTC-10)' },
+    { value: 'GMT0BST,M3.5.0/1,M10.5.0', label: 'Londres (UTC+0/+1)' },
+    { value: 'WET0WEST,M3.5.0/1,M10.5.0', label: 'Lisboa (UTC+0/+1)' },
+    { value: 'CET-1CEST,M3.5.0,M10.5.0/3', label: 'Paris / Berlim / Madri / Roma (UTC+1/+2)' },
+    { value: 'EET-2EEST,M3.5.0/3,M10.5.0/4', label: 'Atenas (UTC+2/+3)' },
+    { value: 'MSK-3', label: 'Moscou (UTC+3)' },
+    { value: 'SAST-2', label: 'Joanesburgo (UTC+2)' },
+    { value: 'EET-2EEST,M4.5.5/0,M10.5.4/24', label: 'Cairo (UTC+2/+3)' },
+    { value: '<+04>-4', label: 'Dubai (UTC+4)' },
+    { value: 'IST-5:30', label: 'Índia (UTC+5:30)' },
+    { value: '<+07>-7', label: 'Bangcoc (UTC+7)' },
+    { value: 'CST-8', label: 'Xangai (UTC+8)' },
+    { value: '<+08>-8', label: 'Singapura (UTC+8)' },
+    { value: 'JST-9', label: 'Tóquio (UTC+9)' },
+    { value: 'AEST-10AEDT,M10.1.0,M4.1.0/3', label: 'Sydney (UTC+10/+11)' },
+    { value: 'NZST-12NZDT,M9.5.0,M4.1.0/3', label: 'Auckland (UTC+12/+13)' },
+  ];
 
   let toastTimer = 0;
   let statusTimer = 0;
@@ -387,6 +444,29 @@
     }
   }
 
+  function formatUtcOffset(seconds) {
+    const total = Number(seconds) || 0;
+    const sign = total < 0 ? '-' : '+';
+    const abs = Math.abs(total);
+    const h = Math.floor(abs / 3600);
+    const m = Math.floor((abs % 3600) / 60);
+    return 'UTC' + sign + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+  }
+
+  function initTimezoneSelect() {
+    for (const preset of TZ_PRESETS) {
+      const opt = document.createElement('option');
+      opt.value = preset.value;
+      opt.textContent = preset.label;
+      el.tzSelect.appendChild(opt);
+    }
+    const custom = document.createElement('option');
+    custom.value = TZ_CUSTOM;
+    custom.textContent = 'Personalizado (POSIX)…';
+    el.tzSelect.appendChild(custom);
+    el.tzSelect.value = '';
+  }
+
   function formatSeconds(s) {
     s = Math.max(0, Math.floor(Number(s) || 0));
     const d = Math.floor(s / 86400);
@@ -424,6 +504,25 @@
     el.stLargest.textContent = Math.round((Number(s.heap_largest) || 0) / 1024) + ' KB';
     el.stUptime.textContent = formatSeconds(s.uptime_s);
     el.stFaces.textContent = Number(s.face_count) || 0;
+
+    if (Date.now() >= state.use24hSettleUntil) {
+      el.use24h.checked = !!s.use24h;
+    }
+    if (!state.tzEditing) {
+      const activeTz = s.timezone || '';
+      const isPreset = TZ_PRESETS.some((preset) => preset.value === activeTz);
+      if (isPreset) {
+        el.tzSelect.value = activeTz;
+        el.tzCustomRow.style.display = 'none';
+      } else {
+        el.tzSelect.value = TZ_CUSTOM;
+        el.tzCustomRow.style.display = 'grid';
+        el.tzCustom.value = activeTz;
+      }
+      el.tzActive.textContent = activeTz || 'padrão do firmware';
+    }
+    el.localTime.textContent = s.time_valid ? s.local_time : '--:--:--';
+    el.utcOffset.textContent = formatUtcOffset(s.utc_offset_seconds);
   }
 
   async function refreshStatus() {
@@ -484,6 +583,62 @@
     } catch (err) {
       toast('Falha no intervalo: ' + err.message, true);
       refreshStatus();
+    }
+  });
+
+  el.use24h.addEventListener('change', async () => {
+    const enabled = el.use24h.checked ? 1 : 0;
+    state.use24hSettleUntil = Date.now() + 1200;
+    try {
+      await api('/api/timeformat?use24h=' + enabled, { method: 'POST' });
+      toast(enabled ? 'Formato 24 horas' : 'Formato 12 horas');
+      setTimeout(refreshStatus, 250);
+    } catch (err) {
+      state.use24hSettleUntil = 0;
+      toast('Falha no formato de hora: ' + err.message, true);
+      refreshStatus();
+    }
+  });
+
+  el.tzSelect.addEventListener('change', async () => {
+    const value = el.tzSelect.value;
+    if (value === TZ_CUSTOM) {
+      state.tzEditing = true;
+      el.tzCustomRow.style.display = 'grid';
+      el.tzCustom.focus();
+      return;
+    }
+    state.tzEditing = true;
+    el.tzCustomRow.style.display = 'none';
+    try {
+      // Empty preset selects the firmware default timezone.
+      const sent = value === '' ? '__default__' : value;
+      await api('/api/timezone?posix=' + encodeURIComponent(sent), { method: 'POST' });
+      toast('Fuso horário atualizado');
+      state.tzEditing = false;
+      setTimeout(refreshStatus, 250);
+    } catch (err) {
+      state.tzEditing = false;
+      toast('Falha no fuso horário: ' + err.message, true);
+      refreshStatus();
+    }
+  });
+
+  el.tzCustom.addEventListener('input', () => { state.tzEditing = true; });
+
+  el.tzApply.addEventListener('click', async () => {
+    const value = el.tzCustom.value.trim();
+    if (!value) { toast('Digite um fuso POSIX', true); el.tzCustom.focus(); return; }
+    el.tzApply.disabled = true;
+    try {
+      await api('/api/timezone?posix=' + encodeURIComponent(value), { method: 'POST' });
+      toast('Fuso horário atualizado');
+      state.tzEditing = false;
+      setTimeout(refreshStatus, 250);
+    } catch (err) {
+      toast('Fuso inválido: ' + err.message, true);
+    } finally {
+      el.tzApply.disabled = false;
     }
   });
 
@@ -599,6 +754,7 @@
     }
   });
 
+  initTimezoneSelect();
   renderFaces();
   loadFaces();
   refreshStatus();

@@ -208,7 +208,10 @@ automatically at boot.
 
 The local HTTP panel exposes the same operations on `http://<device>/` (see
 [`web-panel.md`](web-panel.md)); no Home Assistant connection is required for
-face switching, brightness, rotation, notifications, script upload, or restart.
+face switching, brightness, rotation, date/time settings (24h/12h format and
+timezone), notifications, script/UI upload, or restart. Time settings persist
+in NVS; timezone overrides are parsed from POSIX TZ on-device into ESPHome's
+`ParsedTimezone` and applied with `time::set_global_tz()`.
 
 ## Limitations / future work
 

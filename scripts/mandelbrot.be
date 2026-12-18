@@ -165,7 +165,7 @@ def setup()
 
   pending = false
   pending_row = 0
-  cur_minute = cw_hour() * 60 + cw_minute()
+  cur_minute = cw_hour24() * 60 + cw_minute()
   var sc = scale_for_minute(cur_minute)
   var r = 0
   while r < MAP_N
@@ -196,7 +196,7 @@ def update()
   end
   last_ms = now
 
-  var mid = cw_hour() * 60 + cw_minute()
+  var mid = cw_hour24() * 60 + cw_minute()
   if mid != cur_minute
     cur_minute = mid
     start_rebuild(mid)

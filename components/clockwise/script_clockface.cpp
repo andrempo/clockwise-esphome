@@ -191,7 +191,38 @@ int l_log(bvm *vm) {
     be_return(vm);                                              \
   }
 
-TIME_GETTER(l_hour, getHour)
+// cw_hour() is the display hour: 0..23 in 24h mode, 1..12 in 12h mode.
+// Scripts using the hour for day/night or math should call cw_hour24().
+int l_hour(bvm *vm) {
+  CWDateTime *dt = g_rt ? g_rt->dt : nullptr;
+  int hour = dt ? dt->getHour() : 0;
+  if (dt && !dt->is24hFormat()) {
+    hour %= 12;
+    if (hour == 0)
+      hour = 12;
+  }
+  be_pushint(vm, (bint) hour);
+  be_return(vm);
+}
+
+int l_hour24(bvm *vm) {
+  CWDateTime *dt = g_rt ? g_rt->dt : nullptr;
+  be_pushint(vm, (bint) (dt ? dt->getHour() : 0));
+  be_return(vm);
+}
+
+int l_is_24h(bvm *vm) {
+  CWDateTime *dt = g_rt ? g_rt->dt : nullptr;
+  be_pushbool(vm, dt ? dt->is24hFormat() : btrue);
+  be_return(vm);
+}
+
+int l_is_pm(bvm *vm) {
+  CWDateTime *dt = g_rt ? g_rt->dt : nullptr;
+  be_pushbool(vm, dt ? (dt->getHour() >= 12) : bfalse);
+  be_return(vm);
+}
+
 TIME_GETTER(l_minute, getMinute)
 TIME_GETTER(l_second, getSecond)
 TIME_GETTER(l_day, getDay)
@@ -279,6 +310,9 @@ void startRuntime(const std::string &name, const std::string &filename,
   be_regfunc(vm, "cw_random", l_random);
   be_regfunc(vm, "cw_log", l_log);
   be_regfunc(vm, "cw_hour", l_hour);
+  be_regfunc(vm, "cw_hour24", l_hour24);
+  be_regfunc(vm, "cw_is_24h", l_is_24h);
+  be_regfunc(vm, "cw_is_pm", l_is_pm);
   be_regfunc(vm, "cw_minute", l_minute);
   be_regfunc(vm, "cw_second", l_second);
   be_regfunc(vm, "cw_day", l_day);

@@ -67,11 +67,13 @@ server — no Home Assistant required. The page source is
 need a firmware rebuild once uploaded to littlefs.
 
 The panel is centered on switching clockfaces by tapping a large name list,
-with brightness, rotation, notifications, `.be` script upload (streaming with
+with brightness, rotation, date/time settings (24h/12h format and timezone
+presets or custom POSIX TZ), notifications, `.be` script upload (streaming with
 progress), live status (active face, time sync, heap, IP), and restart in
 secondary cards. See [`docs/web-panel.md`](docs/web-panel.md) for endpoints and
 design notes. The ESPHome API remains enabled by default and mirrors the same
-state; NVS persists active face, brightness, rotation, and interval.
+state; NVS persists active face, brightness, rotation, interval, time format,
+and timezone override.
 
 ## Script clockfaces (Berry)
 
@@ -118,7 +120,9 @@ life such as birds, duck, shooting stars and rain).
 | `cw_text_width(text, size)` | Pixel width of text |
 | `cw_width()`, `cw_height()` | Display size (64x64) |
 | `cw_millis()` | Milliseconds since boot |
-| `cw_hour()`, `cw_minute()`, `cw_second()` | Current time |
+| `cw_hour()`, `cw_minute()`, `cw_second()` | Current time; `cw_hour()` is the display hour (0..23 in 24h mode, 1..12 in 12h mode) |
+| `cw_hour24()` | Always-24h hour (0..23), for day/night or math |
+| `cw_is_24h()`, `cw_is_pm()` | Current format flag / whether the hour is PM |
 | `cw_day()`, `cw_month()`, `cw_weekday()` | Current date |
 | `cw_random(max)` | Random integer in `[0, max)` |
 | `cw_log(text)` | Log line (visible in `esphome logs`) |
@@ -150,8 +154,9 @@ uv run --with pillow python tools/preview_berry.py scripts/glyphrain.be --out do
 ```
 
 Useful options: `--seconds 6`, `--warmup-ms 1000`, `--step-ms 32`,
-`--sample-every 2`, `--scale 4`, `--time 12:34`, and `--berry PATH` to use an
-existing host Berry CLI instead of building/caching one.
+`--sample-every 2`, `--scale 4`, `--time 12:34`, `--12h` (preview 12-hour
+display mode), and `--berry PATH` to use an existing host Berry CLI instead of
+building/caching one.
 
 Preview of `scripts/glyphrain.be` (generated with this tool):
 [`docs/glyphrain-preview.gif`](docs/glyphrain-preview.gif).

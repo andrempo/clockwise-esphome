@@ -262,7 +262,7 @@ def update()
     dt = 33
   end
   last_ms = now
-  var hh = cw_hour()
+  var hh = cw_hour24()
   var mm = cw_minute()
   var ss = cw_second()
   # Smooth sub-second phase, resynced whenever the RTC second ticks.
