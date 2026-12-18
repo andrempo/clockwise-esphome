@@ -374,7 +374,7 @@ def update()
   var hh = cw_hour()
   var mm = cw_minute()
   var ss = cw_second()
-  var hours = hh + mm / 60.0 + ss / 3600.0
+  var hours = cw_hour24() + mm / 60.0 + ss / 3600.0
 
   # Interpolate the time-of-day palette.
   var top = sky_anchors[0][1]

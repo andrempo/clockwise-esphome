@@ -119,6 +119,7 @@ var mock_start_m = 0
 var mock_weekday = 3
 var mock_day = 17
 var mock_month = 12
+var mock_use_24h = 1
 
 var MOCK_W = {WIDTH}
 var MOCK_H = {HEIGHT}
@@ -322,7 +323,29 @@ def mock_total_seconds()
 end
 
 def cw_hour()
+  var h = int(mock_total_seconds() / 3600) % 24
+  if mock_use_24h == 0
+    h = h % 12
+    if h == 0
+      h = 12
+    end
+  end
+  return h
+end
+
+def cw_hour24()
   return int(mock_total_seconds() / 3600) % 24
+end
+
+def cw_is_24h()
+  if mock_use_24h != 0
+    return true
+  end
+  return false
+end
+
+def cw_is_pm()
+  return int(mock_total_seconds() / 3600) % 24 >= 12
 end
 
 def cw_minute()
@@ -374,11 +397,13 @@ def driver_source(
     record_updates: int,
     sample_every: int,
     step_ms: int,
+    use_24h: bool = True,
 ) -> str:
     return f"""
 mock_start_h = {hour}
 mock_start_m = {minute}
 mock_now = 0
+mock_use_24h = {1 if use_24h else 0}
 setup()
 var w = 0
 while w < {warmup_updates}
@@ -408,13 +433,14 @@ def run_simulation(
     record_updates: int,
     sample_every: int,
     step_ms: int,
+    use_24h: bool = True,
 ) -> str:
     combined = (
         mock_berry_source(font)
         + "\n"
         + script.read_text()
         + "\n"
-        + driver_source(hour, minute, warmup_updates, record_updates, sample_every, step_ms)
+        + driver_source(hour, minute, warmup_updates, record_updates, sample_every, step_ms, use_24h)
     )
     with tempfile.NamedTemporaryFile("w", suffix=".be", delete=False) as tmp:
         tmp.write(combined)
@@ -519,6 +545,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--sample-every", type=int, default=2, help="record every Nth simulated frame (default: 2)")
     p.add_argument("--scale", type=int, default=4, help="GIF pixel scale factor (default: 4 -> 256x256)")
     p.add_argument("--time", default=DEFAULT_TIME, help="initial HH:MM shown by the mock clock (default: 12:34)")
+    p.add_argument("--12h", dest="use_12h", action="store_true", help="use 12-hour display format in the mock clock")
     p.add_argument("--berry", help="path to a host Berry CLI binary (auto-built/cached if omitted)")
     return p.parse_args()
 
@@ -558,6 +585,7 @@ def main() -> None:
         record_updates,
         args.sample_every,
         args.step_ms,
+        use_24h=not args.use_12h,
     )
     frames = parse_frames(stdout)
 

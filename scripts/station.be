@@ -502,7 +502,7 @@ def update()
     train_t = train_t + 1.0
   end
 
-  var hours = hh + mm / 60.0 + ss / 3600.0
+  var hours = cw_hour24() + mm / 60.0 + ss / 3600.0
 
   # Interpolate sky palette anchors
   var top = sky_anchors[0][1]

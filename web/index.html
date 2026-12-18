@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<title>Clockwise</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230d1117'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23f59e0b' stroke-width='6'/%3E%3Cpath d='M32 18v16l10 6' fill='none' stroke='%23e5e7eb' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --card-2: #1c232d;
+    --border: #2a3340;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #f59e0b;
+    --accent-soft: rgba(245, 158, 11, .14);
+    --good: #3fb950;
+    --bad: #f85149;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  button, input { font: inherit; color: inherit; }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-top, 0px));
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+    background: rgba(13, 17, 23, .9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); transition: background .2s; }
+  .dot.online { background: var(--good); box-shadow: 0 0 8px rgba(63, 185, 80, .7); }
+  .dot.offline { background: var(--bad); }
+  .head-meta { text-align: right; color: var(--muted); font-size: 12px; line-height: 1.35; min-width: 0; }
+  .head-meta span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 48vw; }
+  main { max-width: 720px; margin: 0 auto; padding: 14px 12px 48px; display: grid; gap: 12px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 15px; font-weight: 650; letter-spacing: .01em; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .faces-card { padding-bottom: 16px; }
+  #faceSearch {
+    width: 100%;
+    margin: 0 0 12px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    outline: none;
+  }
+  #faceSearch:focus { border-color: var(--accent); }
+  .faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; }
+  .face {
+    min-height: 50px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--card-2);
+    text-align: left;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    transition: border-color .12s, background .12s, transform .08s;
+    overflow-wrap: anywhere;
+  }
+  .face:active { transform: scale(.985); }
+  .face.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: #ffd58a;
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .face:disabled { opacity: .55; }
+  .section-label { display: block; color: var(--muted); font-size: 13px; margin: 12px 0 6px; }
+  .control-row { display: flex; align-items: center; gap: 12px; }
+  input[type="range"] { flex: 1; accent-color: var(--accent); height: 32px; }
+  input[type="number"], input[type="text"], input[type="file"], select {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    outline: none;
+  }
+  input[type="number"]:focus, input[type="text"]:focus, select:focus { border-color: var(--accent); }
+  input[type="number"].short { width: 120px; }
+  input[type="file"] { padding: 9px; color: var(--muted); }
+  input[type="file"]::file-selector-button {
+    margin-right: 10px; padding: 8px 11px; border: 0; border-radius: 9px;
+    background: var(--card-2); color: var(--text); font-weight: 600;
+  }
+  output { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; }
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; }
+  .toggle { appearance: none; width: 52px; height: 30px; border-radius: 999px; background: var(--border); position: relative; cursor: pointer; transition: background .15s; flex: none; }
+  .toggle::after { content: ""; position: absolute; width: 24px; height: 24px; top: 3px; left: 3px; border-radius: 50%; background: #cbd5e1; transition: transform .15s; }
+  .toggle:checked { background: var(--accent); }
+  .toggle:checked::after { transform: translateX(22px); background: #fff; }
+  .actions { display: flex; gap: 8px; margin-top: 10px; }
+  .actions button, .btn-primary, .btn-danger {
+    flex: 1;
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 12px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .btn-primary, .actions button:not(.secondary) { background: var(--accent); color: #1b1303; }
+  .actions button.secondary { background: var(--card-2); border: 1px solid var(--border); color: var(--text); }
+  .btn-danger { width: 100%; margin-top: 12px; background: rgba(248, 81, 73, .12); color: #ff9c97; border: 1px solid rgba(248, 81, 73, .35); }
+  button:disabled { opacity: .55; cursor: default; }
+  .msg { margin: 9px 0 0; min-height: 18px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  .msg.ok { color: var(--good); }
+  .msg.err { color: var(--bad); }
+  .hint { margin: 9px 0 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+  .stack { display: grid; gap: 10px; }
+  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+  .stats div { background: var(--card-2); border-radius: 10px; padding: 9px 10px; min-width: 0; }
+  .stats dt { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  .stats dd { margin: 2px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    z-index: 30;
+    max-width: min(90vw, 420px);
+    transform: translate(-50%, 20px);
+    padding: 11px 15px;
+    border-radius: 12px;
+    background: #e6edf3;
+    color: #0d1117;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, .45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s, transform .18s;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast.err { background: #ffb4ae; }
+  @media (min-width: 620px) {
+    body { font-size: 15px; }
+    main { padding-top: 18px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span id="connDot" class="dot"></span>Clockwise</div>
+  <div class="head-meta">
+    <span id="headIp">conectando…</span>
+    <span id="headTime">hora: —</span>
+  </div>
+</header>
+
+<main>
+  <section class="card faces-card">
+    <div class="row">
+      <h2>Clockfaces</h2>
+      <span id="faceCount" class="muted"></span>
+    </div>
+    <input id="faceSearch" type="search" placeholder="Buscar face" autocomplete="off" enterkeyhint="search">
+    <div id="faces" class="faces" aria-live="polite"></div>
+    <p id="facesMsg" class="msg"></p>
+  </section>
+
+  <section class="card">
+    <h2>Brilho</h2>
+    <div class="control-row">
+      <input id="brightness" type="range" min="0" max="255" step="1" value="32" aria-label="Brilho">
+      <output id="brightnessVal">32</output>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Rotação</h2>
+    <label class="switch-row">
+      <span>Ativar rotação</span>
+      <input id="rotation" class="toggle" type="checkbox" aria-label="Ativar rotação">
+    </label>
+    <label class="section-label" for="interval">Intervalo entre faces (segundos)</label>
+    <input id="interval" class="short" type="number" min="10" max="3600" step="10" value="10" inputmode="numeric">
+  </section>
+
+  <section class="card">
+    <h2>Data e hora</h2>
+    <label class="switch-row">
+      <span>Formato 24 horas<br><span class="muted" style="font-size:12px">Desligado: horas de 01 a 12</span></span>
+      <input id="use24h" class="toggle" type="checkbox" aria-label="Formato 24 horas">
+    </label>
+    <label class="section-label" for="tzSelect">Fuso horário</label>
+    <select id="tzSelect" aria-label="Fuso horário"></select>
+    <div id="tzCustomRow" class="stack" style="display:none; margin-top:10px">
+      <input id="tzCustom" type="text" maxlength="63" placeholder="POSIX TZ, ex.: EST5EDT,M3.2.0,M11.1.0" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="tzApply" class="btn-primary" type="button">Aplicar fuso personalizado</button>
+    </div>
+    <p class="hint">Agora no dispositivo: <span id="localTime">—</span> · <span id="utcOffset">—</span> · <span id="tzActive">—</span></p>
+  </section>
+
+  <section class="card">
+    <h2>Notificação</h2>
+    <div class="stack">
+      <input id="notifMsg" type="text" maxlength="128" placeholder="Mensagem na base da matriz" autocomplete="off">
+      <label class="section-label" for="notifDur" style="margin:0">Duração (segundos)</label>
+      <input id="notifDur" class="short" type="number" min="1" max="300" value="15" inputmode="numeric">
+    </div>
+    <div class="actions">
+      <button id="notifSend" type="button">Enviar</button>
+      <button id="notifClear" type="button" class="secondary">Limpar</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Enviar clockface (.be)</h2>
+    <div class="stack">
+      <input id="scriptFile" type="file" accept=".be,text/plain">
+      <input id="scriptName" type="text" placeholder="nome (ex: minha_face)" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="scriptUpload" class="btn-primary" type="button">Enviar script</button>
+    </div>
+    <p id="scriptMsg" class="msg"></p>
+    <p class="hint">Um nome novo aparece na lista após reiniciar o dispositivo. Para atualizar uma face já existente, envie o arquivo e toque nela novamente (ou reinicie).</p>
+  </section>
+
+  <section class="card">
+    <h2>Sistema</h2>
+    <dl class="stats">
+      <div><dt>Face ativa</dt><dd id="stFace">—</dd></div>
+      <div><dt>WiFi / IP</dt><dd id="stNet">—</dd></div>
+      <div><dt>Hora (SNTP)</dt><dd id="stTime">—</dd></div>
+      <div><dt>Notificação</dt><dd id="stNotif">—</dd></div>
+      <div><dt>Heap livre</dt><dd id="stHeap">—</dd></div>
+      <div><dt>Maior bloco</dt><dd id="stLargest">—</dd></div>
+      <div><dt>Uptime</dt><dd id="stUptime">—</dd></div>
+      <div><dt>Faces registradas</dt><dd id="stFaces">—</dd></div>
+    </dl>
+    <button id="restart" class="btn-danger" type="button">Reiniciar dispositivo</button>
+  </section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    connDot: $('connDot'),
+    headIp: $('headIp'),
+    headTime: $('headTime'),
+    faceCount: $('faceCount'),
+    faceSearch: $('faceSearch'),
+    faces: $('faces'),
+    facesMsg: $('facesMsg'),
+    brightness: $('brightness'),
+    brightnessVal: $('brightnessVal'),
+    rotation: $('rotation'),
+    interval: $('interval'),
+    use24h: $('use24h'),
+    tzSelect: $('tzSelect'),
+    tzCustomRow: $('tzCustomRow'),
+    tzCustom: $('tzCustom'),
+    tzApply: $('tzApply'),
+    localTime: $('localTime'),
+    utcOffset: $('utcOffset'),
+    tzActive: $('tzActive'),
+    notifMsg: $('notifMsg'),
+    notifDur: $('notifDur'),
+    notifSend: $('notifSend'),
+    notifClear: $('notifClear'),
+    scriptFile: $('scriptFile'),
+    scriptName: $('scriptName'),
+    scriptUpload: $('scriptUpload'),
+    scriptMsg: $('scriptMsg'),
+    stFace: $('stFace'),
+    stNet: $('stNet'),
+    stTime: $('stTime'),
+    stNotif: $('stNotif'),
+    stHeap: $('stHeap'),
+    stLargest: $('stLargest'),
+    stUptime: $('stUptime'),
+    stFaces: $('stFaces'),
+    restart: $('restart'),
+    toast: $('toast'),
+  };
+
+  const state = {
+    faces: [],
+    active: '',
+    facesLoaded: false,
+    online: null,
+    brightnessEditing: false,
+    intervalEditing: false,
+    statusBusy: false,
+    faceSeq: 0,
+    faceSettleUntil: 0,
+    use24hSettleUntil: 0,
+    tzEditing: false,
+  };
+
+  const TZ_CUSTOM = '__custom__';
+  const TZ_PRESETS = [
+    { value: '', label: 'Padrão do firmware' },
+    { value: 'UTC0', label: 'UTC (UTC+0)' },
+    { value: '<-02>2', label: 'Fernando de Noronha (UTC-2)' },
+    { value: '<-03>3', label: 'Brasília / São Paulo (UTC-3)' },
+    { value: '<-04>4', label: 'Manaus (UTC-4)' },
+    { value: '<-05>5', label: 'Rio Branco / Bogotá / Lima (UTC-5)' },
+    { value: '<-04>4<-03>,M9.1.6/24,M4.1.6/24', label: 'Santiago (UTC-4/-3)' },
+    { value: 'CST6', label: 'Cidade do México (UTC-6)' },
+    { value: 'EST5EDT,M3.2.0,M11.1.0', label: 'Nova York (UTC-5/-4)' },
+    { value: 'CST6CDT,M3.2.0,M11.1.0', label: 'Chicago (UTC-6/-5)' },
+    { value: 'MST7MDT,M3.2.0,M11.1.0', label: 'Denver (UTC-7/-6)' },
+    { value: 'PST8PDT,M3.2.0,M11.1.0', label: 'Los Angeles (UTC-8/-7)' },
+    { value: 'HST10', label: 'Honolulu (UTC-10)' },
+    { value: 'GMT0BST,M3.5.0/1,M10.5.0', label: 'Londres (UTC+0/+1)' },
+    { value: 'WET0WEST,M3.5.0/1,M10.5.0', label: 'Lisboa (UTC+0/+1)' },
+    { value: 'CET-1CEST,M3.5.0,M10.5.0/3', label: 'Paris / Berlim / Madri / Roma (UTC+1/+2)' },
+    { value: 'EET-2EEST,M3.5.0/3,M10.5.0/4', label: 'Atenas (UTC+2/+3)' },
+    { value: 'MSK-3', label: 'Moscou (UTC+3)' },
+    { value: 'SAST-2', label: 'Joanesburgo (UTC+2)' },
+    { value: 'EET-2EEST,M4.5.5/0,M10.5.4/24', label: 'Cairo (UTC+2/+3)' },
+    { value: '<+04>-4', label: 'Dubai (UTC+4)' },
+    { value: 'IST-5:30', label: 'Índia (UTC+5:30)' },
+    { value: '<+07>-7', label: 'Bangcoc (UTC+7)' },
+    { value: 'CST-8', label: 'Xangai (UTC+8)' },
+    { value: '<+08>-8', label: 'Singapura (UTC+8)' },
+    { value: 'JST-9', label: 'Tóquio (UTC+9)' },
+    { value: 'AEST-10AEDT,M10.1.0,M4.1.0/3', label: 'Sydney (UTC+10/+11)' },
+    { value: 'NZST-12NZDT,M9.5.0,M4.1.0/3', label: 'Auckland (UTC+12/+13)' },
+  ];
+
+  let toastTimer = 0;
+  let statusTimer = 0;
+  function toast(message, isError = false) {
+    el.toast.textContent = message;
+    el.toast.className = 'show' + (isError ? ' err' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.toast.className = ''; }, isError ? 4200 : 2400);
+  }
+
+  async function api(path, options = {}) {
+    const res = await fetch(path, { cache: 'no-store', ...options });
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : {}; } catch (_) { data = { error: text || ('HTTP ' + res.status) }; }
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || ('HTTP ' + res.status));
+    }
+    return data;
+  }
+
+  function setOnline(online) {
+    if (state.online === online) return;
+    state.online = online;
+    el.connDot.classList.toggle('online', online);
+    el.connDot.classList.toggle('offline', online === false);
+  }
+
+  function renderFaces() {
+    const query = el.faceSearch.value.trim().toLowerCase();
+    const visible = state.faces.filter((name) => name.toLowerCase().includes(query));
+    el.faceCount.textContent = state.faces.length ? (state.faces.length + ' faces') : '';
+    el.faces.replaceChildren();
+
+    if (!state.faces.length) {
+      el.facesMsg.textContent = state.facesLoaded ? 'Nenhuma clockface registrada.' : 'Carregando faces…';
+      return;
+    }
+    if (!visible.length) {
+      el.facesMsg.textContent = 'Nenhuma face corresponde à busca.';
+      return;
+    }
+    el.facesMsg.textContent = query ? (visible.length + ' de ' + state.faces.length + ' faces') : '';
+
+    for (const name of visible) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'face' + (name === state.active ? ' active' : '');
+      btn.textContent = name;
+      btn.setAttribute('aria-pressed', name === state.active ? 'true' : 'false');
+      btn.addEventListener('click', () => selectFace(name));
+      el.faces.appendChild(btn);
+    }
+  }
+
+  async function loadFaces() {
+    try {
+      const data = await api('/api/faces');
+      state.faces = Array.isArray(data.faces) ? data.faces : [];
+      state.active = data.active || state.active;
+      state.facesLoaded = true;
+      el.facesMsg.textContent = '';
+      renderFaces();
+    } catch (err) {
+      renderFaces();
+      el.facesMsg.textContent = 'Não foi possível carregar as faces: ' + err.message;
+      if (!state.facesLoaded) {
+        setTimeout(() => { if (!state.facesLoaded) loadFaces(); }, 3000);
+      }
+    }
+  }
+
+  async function selectFace(name) {
+    const wasActive = name === state.active;
+    const seq = ++state.faceSeq;
+    state.active = name;
+    state.faceSettleUntil = Date.now() + 1200;
+    renderFaces();
+    el.stFace.textContent = name;
+    try {
+      await api('/api/face?name=' + encodeURIComponent(name), { method: 'POST' });
+      if (seq === state.faceSeq) {
+        state.active = name;
+        renderFaces();
+        toast((wasActive ? 'Recarregando face: ' : 'Face: ') + name);
+        setTimeout(refreshStatus, 250);
+      }
+    } catch (err) {
+      toast('Falha ao trocar face: ' + err.message, true);
+      loadFaces();
+      refreshStatus();
+    }
+  }
+
+  function formatUtcOffset(seconds) {
+    const total = Number(seconds) || 0;
+    const sign = total < 0 ? '-' : '+';
+    const abs = Math.abs(total);
+    const h = Math.floor(abs / 3600);
+    const m = Math.floor((abs % 3600) / 60);
+    return 'UTC' + sign + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+  }
+
+  function initTimezoneSelect() {
+    for (const preset of TZ_PRESETS) {
+      const opt = document.createElement('option');
+      opt.value = preset.value;
+      opt.textContent = preset.label;
+      el.tzSelect.appendChild(opt);
+    }
+    const custom = document.createElement('option');
+    custom.value = TZ_CUSTOM;
+    custom.textContent = 'Personalizado (POSIX)…';
+    el.tzSelect.appendChild(custom);
+    el.tzSelect.value = '';
+  }
+
+  function formatSeconds(s) {
+    s = Math.max(0, Math.floor(Number(s) || 0));
+    const d = Math.floor(s / 86400);
+    const h = Math.floor((s % 86400) / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    if (d) return d + 'd ' + h + 'h';
+    if (h) return h + 'h ' + m + 'm';
+    if (m) return m + 'm ' + sec + 's';
+    return sec + 's';
+  }
+
+  function updateStatusUi(s) {
+    el.headIp.textContent = s.ip ? s.ip : (s.wifi_connected ? 'IP —' : 'sem WiFi');
+    el.headTime.textContent = s.time_valid ? 'hora: OK' : 'hora: aguardando NTP';
+
+    if (s.face !== state.active && Date.now() >= state.faceSettleUntil) {
+      state.active = s.face || '';
+      renderFaces();
+    }
+    el.rotation.checked = !!s.rotation;
+    if (!state.intervalEditing) {
+      el.interval.value = Math.round((Number(s.interval_ms) || 0) / 1000);
+    }
+    if (!state.brightnessEditing) {
+      el.brightness.value = Number.isFinite(Number(s.brightness)) ? Number(s.brightness) : 0;
+      el.brightnessVal.textContent = el.brightness.value;
+    }
+
+    el.stFace.textContent = state.active || s.face || '—';
+    el.stNet.textContent = (s.wifi_connected ? 'conectado' : 'desconectado') + (s.ip ? ' · ' + s.ip : '');
+    el.stTime.textContent = s.time_valid ? 'sincronizada' : 'aguardando SNTP';
+    el.stNotif.textContent = s.notif_active ? 'ativa' : 'inativa';
+    el.stHeap.textContent = Math.round((Number(s.heap_free) || 0) / 1024) + ' KB';
+    el.stLargest.textContent = Math.round((Number(s.heap_largest) || 0) / 1024) + ' KB';
+    el.stUptime.textContent = formatSeconds(s.uptime_s);
+    el.stFaces.textContent = Number(s.face_count) || 0;
+
+    if (Date.now() >= state.use24hSettleUntil) {
+      el.use24h.checked = !!s.use24h;
+    }
+    if (!state.tzEditing) {
+      const activeTz = s.timezone || '';
+      const isPreset = TZ_PRESETS.some((preset) => preset.value === activeTz);
+      if (isPreset) {
+        el.tzSelect.value = activeTz;
+        el.tzCustomRow.style.display = 'none';
+      } else {
+        el.tzSelect.value = TZ_CUSTOM;
+        el.tzCustomRow.style.display = 'grid';
+        el.tzCustom.value = activeTz;
+      }
+      el.tzActive.textContent = activeTz || 'padrão do firmware';
+    }
+    el.localTime.textContent = s.time_valid ? s.local_time : '--:--:--';
+    el.utcOffset.textContent = formatUtcOffset(s.utc_offset_seconds);
+  }
+
+  async function refreshStatus() {
+    clearTimeout(statusTimer);
+    if (state.statusBusy) return;
+    state.statusBusy = true;
+    try {
+      const s = await api('/api/status');
+      setOnline(true);
+      updateStatusUi(s);
+    } catch (_) {
+      setOnline(false);
+    } finally {
+      state.statusBusy = false;
+      clearTimeout(statusTimer);
+      statusTimer = setTimeout(refreshStatus, document.hidden ? 5000 : 2000);
+    }
+  }
+
+  el.faceSearch.addEventListener('input', renderFaces);
+
+  el.brightness.addEventListener('input', () => {
+    state.brightnessEditing = true;
+    el.brightnessVal.textContent = el.brightness.value;
+  });
+  el.brightness.addEventListener('change', async () => {
+    const value = Number(el.brightness.value);
+    try {
+      await api('/api/brightness?value=' + value, { method: 'POST' });
+    } catch (err) {
+      toast('Falha no brilho: ' + err.message, true);
+      refreshStatus();
+    } finally {
+      state.brightnessEditing = false;
+    }
+  });
+
+  el.rotation.addEventListener('change', async () => {
+    const enabled = el.rotation.checked ? 1 : 0;
+    try {
+      await api('/api/rotation?enabled=' + enabled, { method: 'POST' });
+      toast(enabled ? 'Rotação ativada' : 'Rotação desativada');
+    } catch (err) {
+      toast('Falha na rotação: ' + err.message, true);
+      refreshStatus();
+    }
+  });
+
+  el.interval.addEventListener('focus', () => { state.intervalEditing = true; });
+  el.interval.addEventListener('blur', () => { state.intervalEditing = false; });
+  el.interval.addEventListener('change', async () => {
+    let seconds = Math.round(Number(el.interval.value) || 10);
+    seconds = Math.min(3600, Math.max(10, seconds));
+    el.interval.value = seconds;
+    try {
+      await api('/api/interval?seconds=' + seconds, { method: 'POST' });
+      toast('Intervalo: ' + seconds + 's');
+    } catch (err) {
+      toast('Falha no intervalo: ' + err.message, true);
+      refreshStatus();
+    }
+  });
+
+  el.use24h.addEventListener('change', async () => {
+    const enabled = el.use24h.checked ? 1 : 0;
+    state.use24hSettleUntil = Date.now() + 1200;
+    try {
+      await api('/api/timeformat?use24h=' + enabled, { method: 'POST' });
+      toast(enabled ? 'Formato 24 horas' : 'Formato 12 horas');
+      setTimeout(refreshStatus, 250);
+    } catch (err) {
+      state.use24hSettleUntil = 0;
+      toast('Falha no formato de hora: ' + err.message, true);
+      refreshStatus();
+    }
+  });
+
+  el.tzSelect.addEventListener('change', async () => {
+    const value = el.tzSelect.value;
+    if (value === TZ_CUSTOM) {
+      state.tzEditing = true;
+      el.tzCustomRow.style.display = 'grid';
+      el.tzCustom.focus();
+      return;
+    }
+    state.tzEditing = true;
+    el.tzCustomRow.style.display = 'none';
+    try {
+      // Empty preset selects the firmware default timezone.
+      const sent = value === '' ? '__default__' : value;
+      await api('/api/timezone?posix=' + encodeURIComponent(sent), { method: 'POST' });
+      toast('Fuso horário atualizado');
+      state.tzEditing = false;
+      setTimeout(refreshStatus, 250);
+    } catch (err) {
+      state.tzEditing = false;
+      toast('Falha no fuso horário: ' + err.message, true);
+      refreshStatus();
+    }
+  });
+
+  el.tzCustom.addEventListener('input', () => { state.tzEditing = true; });
+
+  el.tzApply.addEventListener('click', async () => {
+    const value = el.tzCustom.value.trim();
+    if (!value) { toast('Digite um fuso POSIX', true); el.tzCustom.focus(); return; }
+    el.tzApply.disabled = true;
+    try {
+      await api('/api/timezone?posix=' + encodeURIComponent(value), { method: 'POST' });
+      toast('Fuso horário atualizado');
+      state.tzEditing = false;
+      setTimeout(refreshStatus, 250);
+    } catch (err) {
+      toast('Fuso inválido: ' + err.message, true);
+    } finally {
+      el.tzApply.disabled = false;
+    }
+  });
+
+  el.notifSend.addEventListener('click', async () => {
+    const message = el.notifMsg.value.trim();
+    if (!message) { toast('Digite uma mensagem', true); el.notifMsg.focus(); return; }
+    let duration = Math.round(Number(el.notifDur.value) || 15);
+    duration = Math.min(300, Math.max(1, duration));
+    el.notifDur.value = duration;
+    el.notifSend.disabled = true;
+    try {
+      await api('/api/notification?message=' + encodeURIComponent(message) + '&duration_s=' + duration, { method: 'POST' });
+      toast('Notificação enviada');
+      refreshStatus();
+    } catch (err) {
+      toast('Falha na notificação: ' + err.message, true);
+    } finally {
+      el.notifSend.disabled = false;
+    }
+  });
+
+  el.notifMsg.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      el.notifSend.click();
+    }
+  });
+
+  el.notifClear.addEventListener('click', async () => {
+    try {
+      await api('/api/notification/clear', { method: 'POST' });
+      toast('Notificação limpa');
+      refreshStatus();
+    } catch (err) {
+      toast('Falha ao limpar: ' + err.message, true);
+    }
+  });
+
+  function sanitizeScriptName(name) {
+    return name.replace(/\.be$/i, '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 48);
+  }
+
+  el.scriptFile.addEventListener('change', () => {
+    const file = el.scriptFile.files && el.scriptFile.files[0];
+    if (!file) return;
+    if (!el.scriptName.value.trim() || el.scriptName.dataset.auto === '1') {
+      el.scriptName.value = sanitizeScriptName(file.name || 'face');
+      el.scriptName.dataset.auto = '1';
+    }
+    el.scriptMsg.className = 'msg';
+    el.scriptMsg.textContent = file.name + ' (' + Math.max(1, Math.round(file.size / 1024)) + ' KB)';
+  });
+  el.scriptName.addEventListener('input', () => { el.scriptName.dataset.auto = '0'; });
+
+  function uploadScript(name, file, onProgress) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/script?name=' + encodeURIComponent(name));
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      xhr.upload.onprogress = (ev) => {
+        if (ev.lengthComputable) onProgress(Math.round((ev.loaded / ev.total) * 100));
+      };
+      xhr.onerror = () => reject(new Error('falha de rede'));
+      xhr.onload = () => {
+        let data = {};
+        try { data = xhr.responseText ? JSON.parse(xhr.responseText) : {}; } catch (_) { data = { error: xhr.responseText || ('HTTP ' + xhr.status) }; }
+        if (xhr.status >= 200 && xhr.status < 300 && data.ok !== false) resolve(data);
+        else reject(new Error(data.error || ('HTTP ' + xhr.status)));
+      };
+      xhr.send(file);
+    });
+  }
+
+  el.scriptUpload.addEventListener('click', async () => {
+    const file = el.scriptFile.files && el.scriptFile.files[0];
+    if (!file) { toast('Escolha um arquivo .be', true); return; }
+    const name = el.scriptName.value.trim();
+    if (!name) { toast('Informe um nome para o script', true); return; }
+    el.scriptUpload.disabled = true;
+    el.scriptMsg.className = 'msg';
+    el.scriptMsg.textContent = 'enviando 0%…';
+    try {
+      const data = await uploadScript(name, file, (pct) => {
+        el.scriptMsg.textContent = 'enviando ' + pct + '%…';
+      });
+      el.scriptMsg.className = 'msg ok';
+      el.scriptMsg.textContent = 'Enviado: ' + data.name + ' (' + data.bytes + ' bytes). Reinicie para registrar nomes novos.';
+      toast('Script enviado');
+    } catch (err) {
+      el.scriptMsg.className = 'msg err';
+      el.scriptMsg.textContent = 'Falha no envio: ' + err.message;
+      toast('Falha ao enviar script', true);
+    } finally {
+      el.scriptUpload.disabled = false;
+    }
+  });
+
+  el.restart.addEventListener('click', async () => {
+    if (!window.confirm('Reiniciar o dispositivo agora?')) return;
+    el.restart.disabled = true;
+    try {
+      await api('/api/restart', { method: 'POST' });
+      toast('Reiniciando…');
+      setOnline(false);
+      setTimeout(() => {
+        el.restart.disabled = false;
+        loadFaces();
+        refreshStatus();
+      }, 6000);
+    } catch (err) {
+      el.restart.disabled = false;
+      toast('Falha ao reiniciar: ' + err.message, true);
+    }
+  });
+
+  initTimezoneSelect();
+  renderFaces();
+  loadFaces();
+  refreshStatus();
+})();
+</script>
+</body>
+</html>

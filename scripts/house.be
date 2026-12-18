@@ -797,7 +797,7 @@ def draw_duck_sprite(x, y, water_color)
 end
 
 def draw_duck(water_color, now, dt)
-  var hour = cw_hour()
+  var hour = cw_hour24()
   if hour < 7 || hour >= 19
     return
   end
@@ -880,7 +880,7 @@ def draw_rain(now, dt, sky_bot)
     if bird_active || star_active
       return
     end
-    var hour = cw_hour()
+    var hour = cw_hour24()
     if hour < 6 || hour >= 18
       return
     end
@@ -977,7 +977,7 @@ def update()
     dt = 32
   end
 
-  var hour = cw_hour()
+  var hour = cw_hour24()
   var minute = cw_minute()
   var sky_color = get_sky_color(hour, minute)
 
@@ -1035,7 +1035,7 @@ def update()
   draw_rain(now, dt, sky_color)
 
   # Layer 7: clock HUD
-  draw_clock_digits(hour, minute, sky_color, now)
+  draw_clock_digits(cw_hour(), minute, sky_color, now)
 
   last_ms = now
 end

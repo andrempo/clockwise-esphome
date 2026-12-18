@@ -3,16 +3,38 @@
 #include "esphome/core/log.h"
 #include "esp_partition.h"
 #include "lfs.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <new>
 
 static const char *TAG = "clockwise.storage";
 static const char *PARTITION_LABEL = "scripts";
 static const size_t BLOCK_SIZE = 4096;
+static const size_t MAX_SCRIPT_BASENAME = 48;
 
 namespace {
+
+#ifdef LFS_THREADSAFE
+SemaphoreHandle_t g_lfs_mutex = nullptr;
+
+int lfs_lock_cb(const struct lfs_config *c) {
+  (void) c;
+  if (!g_lfs_mutex)
+    return 0;
+  return xSemaphoreTakeRecursive(g_lfs_mutex, portMAX_DELAY) == pdTRUE ? 0 : -1;
+}
+
+int lfs_unlock_cb(const struct lfs_config *c) {
+  (void) c;
+  if (g_lfs_mutex)
+    xSemaphoreGiveRecursive(g_lfs_mutex);
+  return 0;
+}
+#endif
 int lfs_read_cb(const struct lfs_config *c, lfs_block_t block, lfs_off_t off, void *buffer, lfs_size_t size) {
   auto *part = static_cast<const esp_partition_t *>(c->context);
   esp_err_t err = esp_partition_read(part, block * c->block_size + off, buffer, size);
@@ -52,7 +74,7 @@ std::string ScriptStorage::normalizeFilename(const std::string &name) {
   std::string base = name;
   if (endsWith(base, ".be"))
     base = base.substr(0, base.size() - 3);
-  if (base.empty())
+  if (base.empty() || base.size() > MAX_SCRIPT_BASENAME)
     return "";
   for (char c : base) {
     bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
@@ -79,6 +101,12 @@ bool ScriptStorage::init() {
   _cfg->prog = lfs_prog_cb;
   _cfg->erase = lfs_erase_cb;
   _cfg->sync = lfs_sync_cb;
+#ifdef LFS_THREADSAFE
+  if (!g_lfs_mutex)
+    g_lfs_mutex = xSemaphoreCreateRecursiveMutex();
+  _cfg->lock = lfs_lock_cb;
+  _cfg->unlock = lfs_unlock_cb;
+#endif
   _cfg->read_size = 128;
   _cfg->prog_size = 128;
   _cfg->block_size = BLOCK_SIZE;
@@ -154,16 +182,19 @@ bool ScriptStorage::readScript(const std::string &filename, std::string &out) {
 }
 
 bool ScriptStorage::openScriptReader(const std::string &filename, ScriptReader &reader) {
+  return openFileReader("/" + filename, reader);
+}
+
+bool ScriptStorage::openFileReader(const std::string &path, ScriptReader &reader) {
   if (!_mounted || reader.file)
     return false;
   auto *file = new (std::nothrow) lfs_file_t;
   if (!file) {
-    ESP_LOGE(TAG, "Out of memory opening script '%s'", filename.c_str());
+    ESP_LOGE(TAG, "Out of memory opening '%s'", path.c_str());
     return false;
   }
-  std::string path = "/" + filename;
   if (lfs_file_open(_lfs, file, path.c_str(), LFS_O_RDONLY) != 0) {
-    ESP_LOGE(TAG, "Failed to open script '%s'", path.c_str());
+    ESP_LOGE(TAG, "Failed to open '%s'", path.c_str());
     delete file;
     return false;
   }
@@ -211,36 +242,142 @@ bool ScriptStorage::writeScript(const std::string &filename, const std::string &
   return true;
 }
 
+bool ScriptStorage::openScriptWriter(const std::string &filename, ScriptWriter &writer) {
+  if (!_mounted)
+    return false;
+  writer = ScriptWriter{};
+  if (filename.size() > MAX_SCRIPT_BASENAME + 3)
+    return false;
+  int final_len = snprintf(writer.final_path, sizeof(writer.final_path), "/%s", filename.c_str());
+  int temp_len = snprintf(writer.temp_path, sizeof(writer.temp_path), "/%s.tmp", filename.c_str());
+  if (final_len < 0 || (size_t) final_len >= sizeof(writer.final_path) || temp_len < 0 ||
+      (size_t) temp_len >= sizeof(writer.temp_path))
+    return false;
+  // Root scripts have no parent; web assets such as "web/index.html" do.
+  if (!ensureParentDir_(writer.temp_path))
+    return false;
+  auto *file = new (std::nothrow) lfs_file_t;
+  if (!file) {
+    ESP_LOGE(TAG, "Out of memory opening '%s' for write", filename.c_str());
+    return false;
+  }
+  if (lfs_file_open(_lfs, file, writer.temp_path, LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC) != 0) {
+    ESP_LOGE(TAG, "Failed to open '%s' for write", writer.temp_path);
+    delete file;
+    return false;
+  }
+  writer.file = file;
+  return true;
+}
+
+bool ScriptStorage::writeScriptChunk(ScriptWriter &writer, const char *data, size_t len) {
+  if (!writer.file || !data || writer.failed)
+    return false;
+  lfs_ssize_t written = lfs_file_write(_lfs, static_cast<lfs_file_t *>(writer.file), data, (lfs_size_t) len);
+  if (written != (lfs_ssize_t) len) {
+    writer.failed = true;
+    return false;
+  }
+  writer.bytes += len;
+  return true;
+}
+
+bool ScriptStorage::finishScriptWriter(ScriptWriter &writer) {
+  if (!writer.file)
+    return false;
+  auto *file = static_cast<lfs_file_t *>(writer.file);
+  int close_err = lfs_file_close(_lfs, file);
+  delete file;
+  writer.file = nullptr;
+  if (writer.failed || close_err != 0) {
+    lfs_remove(_lfs, writer.temp_path);
+    return false;
+  }
+  if (lfs_rename(_lfs, writer.temp_path, writer.final_path) != 0) {
+    ESP_LOGE(TAG, "Failed to finalize '%s'", writer.final_path);
+    lfs_remove(_lfs, writer.temp_path);
+    return false;
+  }
+  return true;
+}
+
+void ScriptStorage::abortScriptWriter(ScriptWriter &writer) {
+  if (writer.file) {
+    auto *file = static_cast<lfs_file_t *>(writer.file);
+    lfs_file_close(_lfs, file);
+    delete file;
+    writer.file = nullptr;
+  }
+  if (writer.temp_path[0])
+    lfs_remove(_lfs, writer.temp_path);
+}
+
+bool ScriptStorage::ensureParentDir_(const std::string &path) {
+  size_t slash = path.find_last_of('/');
+  if (slash == std::string::npos || slash == 0)
+    return true;
+  std::string dir = path.substr(0, slash);
+  int err = lfs_mkdir(_lfs, dir.c_str());
+  if (err == 0 || err == LFS_ERR_EXIST)
+    return true;
+  ESP_LOGE(TAG, "Failed to create directory '%s' (%d)", dir.c_str(), err);
+  return false;
+}
+
 bool ScriptStorage::writeIfMissing(const std::string &filename, const std::string &content) {
   return writeIfMissing(filename.c_str(), content.data(), content.size());
 }
 
 bool ScriptStorage::writeIfMissing(const char *filename, const char *content, size_t size) {
-  if (!_mounted || !filename || !content)
+  if (!filename)
     return false;
-  // Cheap stat-based check: no heap allocation when the seeded file is already
-  // intact, so boot seeding does not fragment the ESP32 heap.
   std::string path = "/" + std::string(filename);
+  return writeIfMissingPath(path.c_str(), content, size);
+}
+
+bool ScriptStorage::writeIfMissingPath(const char *path, const char *content, size_t size) {
+  if (!_mounted || !path || !content)
+    return false;
+  // Cheap stat-based check: no content copy or write when the seeded file
+  // already exists, so boot seeding does not fragment the ESP32 heap and
+  // user-uploaded overrides are preserved across reboots.
   lfs_info info;
-  if (lfs_stat(_lfs, path.c_str(), &info) == 0) {
-    if (info.type == LFS_TYPE_REG && info.size == (lfs_size_t) size)
+  if (lfs_stat(_lfs, path, &info) == 0) {
+    if (info.type == LFS_TYPE_REG && info.size > 0)
       return true;
-    ESP_LOGW(TAG, "Repairing truncated script '%s' (%u != %u bytes)", filename, (unsigned) info.size,
-             (unsigned) size);
+    if (info.type != LFS_TYPE_REG) {
+      ESP_LOGE(TAG, "Seed path '%s' exists and is not a regular file", path);
+      return false;
+    }
+    ESP_LOGW(TAG, "Replacing empty seed file '%s'", path);
   }
-  // Keep an existing (possibly user-updated) file, but repair a truncated seed
-  // left behind if boot/seeding was interrupted mid-write; write the missing
-  // or broken file without allocating a full std::string copy.
+  if (!ensureParentDir_(path))
+    return false;
+
+  // Write to a sibling temp file and rename it into place so an interrupted
+  // first-boot seed can never leave a truncated file behind.
+  char temp_path[128];
+  int temp_len = snprintf(temp_path, sizeof(temp_path), "%s.tmp", path);
+  if (temp_len < 0 || (size_t) temp_len >= sizeof(temp_path)) {
+    ESP_LOGE(TAG, "Seed path too long: '%s'", path);
+    return false;
+  }
   lfs_file_t file;
-  if (lfs_file_open(_lfs, &file, path.c_str(), LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC) != 0) {
-    ESP_LOGE(TAG, "Failed to open '%s' for write", path.c_str());
+  if (lfs_file_open(_lfs, &file, temp_path, LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC) != 0) {
+    ESP_LOGE(TAG, "Failed to open '%s' for write", temp_path);
     return false;
   }
   lfs_ssize_t written = lfs_file_write(_lfs, &file, content, (lfs_size_t) size);
   int close_err = lfs_file_close(_lfs, &file);
   if (written != (lfs_ssize_t) size || close_err != 0) {
-    ESP_LOGE(TAG, "Failed to write '%s' (wrote %d of %u, close %d)", filename, (int) written,
+    ESP_LOGE(TAG, "Failed to write '%s' (wrote %d of %u, close %d)", temp_path, (int) written,
              (unsigned) size, close_err);
+    lfs_remove(_lfs, temp_path);
+    return false;
+  }
+  if (lfs_rename(_lfs, temp_path, path) != 0) {
+    ESP_LOGE(TAG, "Failed to finalize seed file '%s'", path);
+    lfs_remove(_lfs, temp_path);
     return false;
   }
   return true;

@@ -7,6 +7,8 @@ ESP32 HUB75 64x64 LED matrix wall clock.
 
 - [`docs/architecture.md`](docs/architecture.md) — runtime architecture and
   design decisions (script VM, littlefs partition, PlatformIO deps, API).
+- [`docs/web-panel.md`](docs/web-panel.md) — standalone local HTTP control panel
+  (endpoints, littlefs-backed UI, persistence, memory footprint).
 - [`docs/migrating-a-clockface.md`](docs/migrating-a-clockface.md) — how to
   create a new clockface as a Berry script (and migrate legacy C++ faces).
 
@@ -50,10 +52,28 @@ port glue minimal in `components/clockwise/`.
 |---|---|---|
 | `app0` / `app1` | 1.5 MB each | OTA firmware slots |
 | `nvs` | 64 KB | ESPHome preferences |
-| `scripts` | 896 KB | littlefs: Berry clockface scripts (`*.be`) |
+| `scripts` | 896 KB | littlefs: Berry clockface scripts (`*.be`) and `/web/index.html` |
 
 Changing the partition table requires a one-time USB flash (OTA updates only
 replace the app slot).
+
+## Local web control panel (standalone)
+
+By default the firmware serves a mobile-first control panel at
+`http://matrix-display.local/` (or the device IP) from its own minimal HTTP
+server — no Home Assistant required. The page source is
+[`web/index.html`](web/index.html); it is seeded into littlefs at
+`/web/index.html` on boot when missing and served in chunks, so UI edits do not
+need a firmware rebuild once uploaded to littlefs.
+
+The panel is centered on switching clockfaces by tapping a large name list,
+with brightness, rotation, date/time settings (24h/12h format and timezone
+presets or custom POSIX TZ), notifications, `.be` script upload (streaming with
+progress), live status (active face, time sync, heap, IP), and restart in
+secondary cards. See [`docs/web-panel.md`](docs/web-panel.md) for endpoints and
+design notes. The ESPHome API remains enabled by default and mirrors the same
+state; NVS persists active face, brightness, rotation, interval, time format,
+and timezone override.
 
 ## Script clockfaces (Berry)
 
@@ -100,7 +120,9 @@ life such as birds, duck, shooting stars and rain).
 | `cw_text_width(text, size)` | Pixel width of text |
 | `cw_width()`, `cw_height()` | Display size (64x64) |
 | `cw_millis()` | Milliseconds since boot |
-| `cw_hour()`, `cw_minute()`, `cw_second()` | Current time |
+| `cw_hour()`, `cw_minute()`, `cw_second()` | Current time; `cw_hour()` is the display hour (0..23 in 24h mode, 1..12 in 12h mode) |
+| `cw_hour24()` | Always-24h hour (0..23), for day/night or math |
+| `cw_is_24h()`, `cw_is_pm()` | Current format flag / whether the hour is PM |
 | `cw_day()`, `cw_month()`, `cw_weekday()` | Current date |
 | `cw_random(max)` | Random integer in `[0, max)` |
 | `cw_log(text)` | Log line (visible in `esphome logs`) |
@@ -132,8 +154,9 @@ uv run --with pillow python tools/preview_berry.py scripts/glyphrain.be --out do
 ```
 
 Useful options: `--seconds 6`, `--warmup-ms 1000`, `--step-ms 32`,
-`--sample-every 2`, `--scale 4`, `--time 12:34`, and `--berry PATH` to use an
-existing host Berry CLI instead of building/caching one.
+`--sample-every 2`, `--scale 4`, `--time 12:34`, `--12h` (preview 12-hour
+display mode), and `--berry PATH` to use an existing host Berry CLI instead of
+building/caching one.
 
 Preview of `scripts/glyphrain.be` (generated with this tool):
 [`docs/glyphrain-preview.gif`](docs/glyphrain-preview.gif).
@@ -157,8 +180,9 @@ Home Assistant actions (ESPHome API services):
 - `list_clockface_scripts` — logs the scripts present in littlefs.
 - `set_clockface(name)` — switches the active clockface by name at runtime.
 
-The `select` entity "Active Clockface" also switches by name. Script faces
-are included in the clockface rotation automatically.
+The `select` entity "Active Clockface" also switches by name, and the local web
+panel calls the same component methods. Script faces are included in the
+clockface rotation automatically.
 
 To upload a local script from the command line (writes it to littlefs and
 reactivates the matching face so the change takes effect immediately):
