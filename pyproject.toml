@@ -5,6 +5,10 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "esphome==2026.9.0",
-    "platformio>=6.1.19",
+    "esphome==2026.12.1",
 ]
+
+# esphome 2026.12 pins cryptography==50.0.2 while aioesphomeapi 46.34.0
+# requires cryptography<49 on macOS x86_64; that platform cannot resolve.
+[tool.uv]
+environments = ["sys_platform != 'darwin' or platform_machine != 'x86_64'"]

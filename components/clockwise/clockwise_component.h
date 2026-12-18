@@ -69,7 +69,6 @@ class ESPHomeGFXWrapper : public Adafruit_GFX {
       return;
     display_->draw_pixels_at(
         x, y, w, h, reinterpret_cast<const uint8_t *>(pixels),
-        esphome::display::ColorOrder::COLOR_ORDER_RGB,
         esphome::display::ColorBitness::COLOR_BITNESS_565,
         false, 0, 0, 0);
   }

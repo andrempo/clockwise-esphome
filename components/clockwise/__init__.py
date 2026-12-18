@@ -224,9 +224,15 @@ async def to_code(config):
     # In-repo shared libs live next to this component (firmware/lib/...).
     # Registered here from the component location so clockwise.yaml stays
     # portable (no machine-specific absolute paths in versioned config).
+    # cw-commons provides IClockface.h/CWDateTime.h used by the component;
+    # cw-gfx-engine is only used by legacy C++ clockface wrappers, so skip it
+    # when all faces are Berry scripts (the default).
     _component_dir = Path(__file__).resolve().parent
     _firmware_lib = _component_dir.parent.parent / "lib"
-    for _lib_name in ("cw-gfx-engine", "cw-commons"):
+    _lib_names = ["cw-commons"]
+    if clockface_configs:
+        _lib_names.append("cw-gfx-engine")
+    for _lib_name in _lib_names:
         _lib_path = _firmware_lib / _lib_name
         if _lib_path.is_dir():
             cg.add_library(_lib_name, None, f"symlink://{_lib_path}")
