@@ -1,6 +1,6 @@
-# Frogger clockface in Berry.
+# River Hop clockface in Berry.
 #
-# Classic Frogger playfield filling the 64x64 matrix: lily-pad home row at the
+# Classic river-crossing playfield filling the 64x64 matrix: lily-pad home row at the
 # top, a three-lane river with scrolled logs and diving turtle rafts, a grassy
 # median with a tiny roadside clock sign (HH:MM, blinking colon), a three-lane
 # road with alternating cars and trucks, and a start bank at the bottom.

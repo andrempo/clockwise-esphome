@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <new>
 
 static const char *TAG = "clockwise.storage";
 static const char *PARTITION_LABEL = "scripts";
@@ -152,6 +153,44 @@ bool ScriptStorage::readScript(const std::string &filename, std::string &out) {
   return true;
 }
 
+bool ScriptStorage::openScriptReader(const std::string &filename, ScriptReader &reader) {
+  if (!_mounted || reader.file)
+    return false;
+  auto *file = new (std::nothrow) lfs_file_t;
+  if (!file) {
+    ESP_LOGE(TAG, "Out of memory opening script '%s'", filename.c_str());
+    return false;
+  }
+  std::string path = "/" + filename;
+  if (lfs_file_open(_lfs, file, path.c_str(), LFS_O_RDONLY) != 0) {
+    ESP_LOGE(TAG, "Failed to open script '%s'", path.c_str());
+    delete file;
+    return false;
+  }
+  reader.file = file;
+  return true;
+}
+
+const char *ScriptStorage::readScriptChunk(ScriptReader &reader, size_t *size) {
+  *size = 0;
+  if (!reader.file)
+    return nullptr;
+  lfs_ssize_t n = lfs_file_read(_lfs, static_cast<lfs_file_t *>(reader.file), reader.buf, sizeof(reader.buf));
+  if (n <= 0)
+    return nullptr;
+  *size = (size_t) n;
+  return reader.buf;
+}
+
+void ScriptStorage::closeScriptReader(ScriptReader &reader) {
+  if (!reader.file)
+    return;
+  auto *file = static_cast<lfs_file_t *>(reader.file);
+  lfs_file_close(_lfs, file);
+  delete file;
+  reader.file = nullptr;
+}
+
 bool ScriptStorage::writeScript(const std::string &filename, const std::string &content) {
   if (!_mounted)
     return false;
@@ -173,9 +212,36 @@ bool ScriptStorage::writeScript(const std::string &filename, const std::string &
 }
 
 bool ScriptStorage::writeIfMissing(const std::string &filename, const std::string &content) {
-  if (!_mounted)
+  return writeIfMissing(filename.c_str(), content.data(), content.size());
+}
+
+bool ScriptStorage::writeIfMissing(const char *filename, const char *content, size_t size) {
+  if (!_mounted || !filename || !content)
     return false;
-  if (exists(filename))
-    return true;
-  return writeScript(filename, content);
+  // Cheap stat-based check: no heap allocation when the seeded file is already
+  // intact, so boot seeding does not fragment the ESP32 heap.
+  std::string path = "/" + std::string(filename);
+  lfs_info info;
+  if (lfs_stat(_lfs, path.c_str(), &info) == 0) {
+    if (info.type == LFS_TYPE_REG && info.size == (lfs_size_t) size)
+      return true;
+    ESP_LOGW(TAG, "Repairing truncated script '%s' (%u != %u bytes)", filename, (unsigned) info.size,
+             (unsigned) size);
+  }
+  // Keep an existing (possibly user-updated) file, but repair a truncated seed
+  // left behind if boot/seeding was interrupted mid-write; write the missing
+  // or broken file without allocating a full std::string copy.
+  lfs_file_t file;
+  if (lfs_file_open(_lfs, &file, path.c_str(), LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC) != 0) {
+    ESP_LOGE(TAG, "Failed to open '%s' for write", path.c_str());
+    return false;
+  }
+  lfs_ssize_t written = lfs_file_write(_lfs, &file, content, (lfs_size_t) size);
+  int close_err = lfs_file_close(_lfs, &file);
+  if (written != (lfs_ssize_t) size || close_err != 0) {
+    ESP_LOGE(TAG, "Failed to write '%s' (wrote %d of %u, close %d)", filename, (int) written,
+             (unsigned) size, close_err);
+    return false;
+  }
+  return true;
 }

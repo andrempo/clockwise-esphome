@@ -1,5 +1,5 @@
 # Retro handheld RPG battle clockface for Clockwise (64x64 HUB75).
-# A Game Boy / Pokemon-style turn-based battle loop: LEAFY (green leaf
+# A Handheld monster-battle turn-based battle loop: LEAFY (green leaf
 # creature) vs SPARK (yellow electric mouse back-sprite), HP bars that drain
 # and refill, zap/leaf projectiles, hit flashes, idle bobs, and a bordered
 # dialogue box with typewriter text and blinking cursor. The time is a small
@@ -8,7 +8,7 @@
 
 import string
 
-# Muted Game Boy Color-ish palette (RGB565).
+# Muted handheld color palette (RGB565).
 var INK = 0x1944
 var WHITE = 0xFFDD
 var PURE_WHITE = 0xFFFF

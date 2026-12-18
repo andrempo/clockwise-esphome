@@ -1,6 +1,7 @@
 #pragma once
 
 #include "esphome/core/component.h"
+#include "esphome/core/preferences.h"
 #include "esphome/components/display/display.h"
 #include "esphome/components/time/real_time_clock.h"
 #include "CWDateTime.h"
@@ -84,7 +85,10 @@ class ClockwiseComponent : public Component {
    std::string _notifText;
    uint32_t _notifStartMs{0};
    uint32_t _notifDurationMs{0};
+   ESPPreferenceObject _facePref_;
    void renderNotification_();
+   void loadSavedFace_();
+   void saveActiveFace_(const char *name);
 
  public:
   ClockwiseComponent() = default;
@@ -97,8 +101,8 @@ class ClockwiseComponent : public Component {
   ClockfaceManager& get_manager() { return _manager; }
 
   // Entity-facing wrappers — delegate to ClockfaceManager
-  void set_active_face(int index) { _manager.setActive(index); }
-  void set_active_face_by_name(const std::string &name) { _manager.setActiveByName(name); }
+  void set_active_face(int index);
+  void set_active_face_by_name(const std::string &name);
   void set_rotation(bool enabled) { _manager.setRotation(enabled); }
   void set_rotation_interval(unsigned long ms) { _manager.setIntervalMs(ms); }
   void showNotification(const std::string &msg, uint32_t durationMs);

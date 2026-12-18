@@ -81,23 +81,18 @@ def build_palette()
 end
 
 def build_tables()
+  # Folded-quarter lookup table: only 16x16 entries (index = iu*16+iv,
+  # iu >= iv), shared by all four mirrored quadrants. Much smaller than
+  # 32x32 per-block lists, which exhaust the ESP32 heap.
   ring_i = []
   diamond_i = []
   arm_i = []
-  var by = 0
-  while by < BLOCK_N
-    var dy = by * 2 - 31
-    var bx = 0
-    while bx < BLOCK_N
-      var dx = bx * 2 - 31
-      var ax = dx
-      if ax < 0
-        ax = -ax
-      end
-      var ay = dy
-      if ay < 0
-        ay = -ay
-      end
+  var iu = 0
+  while iu < 16
+    var ax = iu * 2 + 1
+    var iv = 0
+    while iv < 16
+      var ay = iv * 2 + 1
       var u = ax
       var v = ay
       if v > u
@@ -107,18 +102,12 @@ def build_tables()
       end
       var radius = math.sqrt(ax * ax + ay * ay)
       var theta = math.atan2(v, u)  # 0..pi/4 inside the folded wedge
-      var ang = int(theta / (PI * 0.25) * 127.0)
-      if ang < 0
-        ang = 0
-      elif ang > 127
-        ang = 127
-      end
       ring_i.push(int(radius * 2.5) & LUT_MASK)
       diamond_i.push(int((u + v) * 2.0) & LUT_MASK)
       arm_i.push(int(theta / (PI * 0.25) * 32.0) & 31)
-      bx = bx + 1
+      iv = iv + 1
     end
-    by = by + 1
+    iu = iu + 1
   end
 end
 
@@ -148,14 +137,35 @@ def draw_kaleidoscope()
   var dm = diamond_i
   var ar = arm_i
 
-  var pos = 0
+  var by = 0
   var y = 0
   while y < 64
+    var dy = by * 2 - 31
+    var ay = dy
+    if ay < 0
+      ay = -ay
+    end
+    var iy = (ay - 1) >> 1
+    var bx = 0
     var x = 0
     while x < 64
-      var rp = (r1[pos] + ph_r) & LUT_MASK
-      var ap = (ar[pos] + ph_a) & 31
-      var dp = (dm[pos] + ph_d) & LUT_MASK
+      var dx = bx * 2 - 31
+      var ax = dx
+      if ax < 0
+        ax = -ax
+      end
+      var ix = (ax - 1) >> 1
+      var iu = ix
+      var iv = iy
+      if iv > iu
+        var tmp = iu
+        iu = iv
+        iv = tmp
+      end
+      var ti = (iu << 4) | iv
+      var rp = (r1[ti] + ph_r) & LUT_MASK
+      var ap = (ar[ti] + ph_a) & 31
+      var dp = (dm[ti] + ph_d) & LUT_MASK
       var cr = rp >> 4
       var ca = ap >> 4
       var cd = dp >> 5
@@ -166,9 +176,10 @@ def draw_kaleidoscope()
         col = line_color
       end
       cw_fill_rect(x, y, 2, 2, col)
-      pos = pos + 1
+      bx = bx + 1
       x = x + 2
     end
+    by = by + 1
     y = y + 2
   end
 end

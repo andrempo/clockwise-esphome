@@ -1,6 +1,6 @@
-# Tetris clockface in Berry.
+# Blockstack clockface in Berry.
 #
-# A self-playing 10x16 Tetris board fills the left 40 px of the display. The
+# A self-playing 10x16 block-stacking board fills the left 40 px of the display. The
 # right sidebar holds a small two-line HH / MM clock (5x7 font), a "next piece"
 # preview and a tiny 3x5 score counter. Pieces are placed by a lightweight
 # heuristic AI, so the board keeps clearing lines on its own. When the stack

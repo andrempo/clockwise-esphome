@@ -1,6 +1,6 @@
-# River Raid clockface in Berry.
+# River Run clockface in Berry.
 #
-# Homage to Carol Shaw's Atari 2600 classic: a top-down jet races up a
+# Classic river-shooter homage: a top-down jet races up a
 # winding blue river between textured green banks, weaving to line up shots
 # at helicopters, patrol boats and enemy jets. Red/white fuel depots refill
 # the gauge, wooden bridges blow open right before the jet reaches them, and

@@ -93,9 +93,9 @@ between calls, so specify color/size on each call.
 - Prefer block primitives (`cw_fill_rect`, `cw_text`) over per-pixel loops in
   Berry, and precompute static tables/shapes in `setup()`.
 - Sprites have no native blitter: encode them as rectangle runs (see
-  `scripts/mario.be`) or procedural drawing.
+  `scripts/plumber.be`) or procedural drawing.
 - Complete references: `scripts/station.be` (sky gradient, time-of-day
-  logic, animated train), `scripts/matrix.be` (glyph columns), `scripts/snoopy.be`
+  logic, animated train), `scripts/glyphrain.be` (glyph columns), `scripts/beagle.be`
   and `scripts/christmas.be`.
 
 ### 4. Preview locally (no flashing)
@@ -209,7 +209,7 @@ Migration notes:
 - Replace member arrays/structs with Berry lists or maps; keep state at module
   scope.
 - Convert `PROGMEM` bitmaps/sprites into rectangle runs (as in
-  `scripts/mario.be`) or procedural drawing. Custom `GFXfont` fonts become
+  `scripts/plumber.be`) or procedural drawing. Custom `GFXfont` fonts become
   `cw_text` or hand-drawn bitmaps; event handling has no script equivalent.
 - Once the script face is live and verified, remove the old C++ entry from
   `clockwise.yaml` if the legacy repo is no longer needed.

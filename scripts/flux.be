@@ -1,6 +1,6 @@
-# Back to the Future DeLorean time-circuits clockface in Berry.
+# Retro time-circuit car clockface in Berry.
 #
-# Dusk outrun scene: a stainless DeLorean rear view dominates the lower frame,
+# Dusk outrun scene: a stainless retro sports car rear view dominates the lower frame,
 # glowing flux capacitor visible through the rear glass, while an outrun sun,
 # stars and the Hill Valley clock tower sit on the horizon behind it. A small
 # wired time-circuits console panel at top-left shows PRESENT time in crisp
@@ -559,7 +559,7 @@ def draw_car(now)
   cw_fill_rect(42, 37, 2, 4, tail_amber)
   cw_fill_rect(39, 37, 2, 4, tail_white)
 
-  # License plate with micro "DMC"
+  # License plate with micro lettering
   cw_fill_rect(25, 38, 14, 8, plate_border)
   cw_fill_rect(26, 39, 12, 6, plate_c)
   i = 0

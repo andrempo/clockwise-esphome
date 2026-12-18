@@ -1,8 +1,8 @@
-# Mario clockface in Berry.
+# Plumber clockface in Berry.
 # Ported from cw-cf-0x01: sky, ground, bush, hill, drifting clouds, two
-# bouncing time blocks (hour/minute) and Mario jumping once per minute.
+# bouncing time blocks (hour/minute) and Plumber jumping once per minute.
 # Draws static scenery once in setup() onto the persistent script canvas and
-# only repaints dirty regions (clouds, blocks, Mario) on update().
+# only repaints dirty regions (clouds, blocks, Plumber) on update().
 
 import string
 
@@ -328,8 +328,8 @@ def update_mario(now)
     mario_y = mario_y + MARIO_PACE
   end
 
-  # Mario broadcasts MOVE while jumping; any overlapped block is hit and
-  # broadcasts COLLISION, which makes Mario start falling.
+  # Plumber broadcasts MOVE while jumping; any overlapped block is hit and
+  # broadcasts COLLISION, which makes Plumber start falling.
   var hit_hour = overlaps(MARIO_X, mario_y, 17, 16, HOUR_X, hour_y, 19, 19)
   var hit_min = overlaps(MARIO_X, mario_y, 17, 16, MINUTE_X, minute_y, 19, 19)
   if hit_hour || hit_min

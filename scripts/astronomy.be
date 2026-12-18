@@ -351,7 +351,7 @@ def draw_time_panel(hh, mm, ss)
   if ss % 2 != 0
     text = string.format("%02d %02d", hh, mm)
   end
-  cw_text(17, 1, text, rgb(224, 205, 156), 1, nil)
+  cw_text(17, 1, text, rgb(224, 205, 156), 1)
 end
 
 def moon_phase(hours)

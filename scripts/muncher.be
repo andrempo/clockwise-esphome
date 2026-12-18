@@ -1,11 +1,11 @@
-# Pacman clockface in Berry.
+# Muncher clockface in Berry.
 #
 # Port of the legacy cw-cf-0x05 C++ face: a 12x12 tile maze (5x5 px tiles)
 # with a central black clock box, two ghosts (Blinky red, Pinky cyan), pellets
-# and power pellets. Pacman is driven by BFS pathfinding: it clears normal
+# and power pellets. Muncher is driven by BFS pathfinding: it clears normal
 # pellets first, hunts ghosts while invincible, flees nearby ghosts, and goes
 # for a power pellet when a ghost is in range. Ghosts alternate 14s chase /
-# 6s scatter, with Pinky ambushing four tiles ahead of Pacman.
+# 6s scatter, with Pinky ambushing four tiles ahead of Muncher.
 
 import string
 
@@ -53,7 +53,7 @@ var OPPOSITE = [DIR_LEFT, DIR_RIGHT, DIR_DOWN, DIR_UP]
 var STATE_MOVING = 0
 var STATE_INVENCIBLE = 1
 
-# Original map with the PACMAN (7) and GHOST (6) spawn cells as EMPTY.
+# Original map with the MUNCHER (7) and GHOST (6) spawn cells as EMPTY.
 var MAP_BASE = [
   [4,1,1,1,1,1,0,1,1,1,1,4],
   [1,2,2,1,2,2,2,2,1,2,2,1],
@@ -94,7 +94,7 @@ var DIGIT_MASKS = [
 ]
 
 # --- Sprites ----------------------------------------------------------------
-# Pacman base frame masks (5x5), facing RIGHT.
+# Muncher base frame masks (5x5), facing RIGHT.
 var PAC_BASE_0 = [
   0,1,1,1,0,
   1,1,0,1,1,
@@ -515,7 +515,7 @@ def choose_food_direction_from_neighbors(r, c)
   return -1
 end
 
-# --- Pacman AI helpers ------------------------------------------------------
+# --- Muncher AI helpers ------------------------------------------------------
 def nearest_ghost(r, c)
   var best = -1
   var best_dist = 999
@@ -734,7 +734,7 @@ def ghost_direction_dot_product(ghost_dir, dr, dc)
   return DR[ghost_dir] * dr + DC[ghost_dir] * dc
 end
 
-# --- Pacman decision helpers ------------------------------------------------
+# --- Muncher decision helpers ------------------------------------------------
 def next_block_dir(d)
   var r = pixel_to_grid(pac_y)
   var c = pixel_to_grid(pac_x)
@@ -806,7 +806,7 @@ def pinky_ambush_target(pr, pc, pdir)
     return [tr, tc]
   end
 
-  # Flank 2 tiles perpendicular to Pacman's direction.
+  # Flank 2 tiles perpendicular to Muncher's direction.
   var offsets = [[-2, 0], [2, 0]]
   if pdir == DIR_UP || pdir == DIR_DOWN
     offsets = [[0, -2], [0, 2]]
@@ -1102,7 +1102,7 @@ def game_tick(now)
     pac_inv_until = 0
   end
 
-  # 1. Pacman movement decision at grid junctions.
+  # 1. Muncher movement decision at grid junctions.
   if is_at_grid_junction(pac_x, pac_y)
     var pr = pixel_to_grid(pac_y)
     var pc = pixel_to_grid(pac_x)

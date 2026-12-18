@@ -1,6 +1,6 @@
-# Asteroids clockface in Berry.
+# Rockfield clockface in Berry.
 #
-# Vector-arcade homage to the classic Asteroids game: white wireframe ship and
+# Vector-arcade homage to the classic vector rock game: white wireframe ship and
 # jagged asteroids on a black starfield, yellow laser shots, thruster flicker
 # and particle explosions. The ship fires one shot every clock second. Big
 # asteroids split into two smaller ones when hit; clearing the field starts a

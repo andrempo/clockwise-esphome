@@ -1,4 +1,4 @@
-# Snoopy sleeping on his doghouse under a starry night sky.
+# Sleepy beagle sleeping on his doghouse under a starry night sky.
 # Berry clockface for Clockwise: RLE pixel-art layers, twinkling stars,
 # gentle breathing, drifting Zzz and an occasional shooting star.
 

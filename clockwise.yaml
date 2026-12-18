@@ -19,10 +19,8 @@ clockwise:
   matrix_display: matrix_display
   time: sntp_time
   clockfaces:
-    # "House" is now a Berry script (scripts/house.be -> littlefs "house.be")
-    # "Matrix" is now a Berry script (scripts/matrix.be -> littlefs "matrix.be")
-    # "Mario" is now a Berry script (scripts/mario.be -> littlefs "mario.be")
-    # "Pacman" is now a Berry script (scripts/pacman.be -> littlefs "pacman.be")
+    # All clockfaces are Berry scripts under scripts/*.be (seeded into littlefs)
+    # e.g. scripts/house.be -> "House", scripts/glyphrain.be -> "Glyphrain"
 
 
 esp32:
@@ -33,6 +31,10 @@ esp32:
   toolchain: platformio
   framework:
     type: esp-idf
+    # ESPHome 2026.12 defaults to ESP-IDF 6.1.1, whose bundled esp-hub75 0.3.5
+    # leaves the I2S peripheral clock disabled on classic ESP32 (black panel).
+    # Pin 5.5.6 until esp-hub75 0.4.x lands in ESPHome.
+    version: 5.5.6
 
 # Enable logging
 logger:
@@ -128,6 +130,9 @@ display:
     panel_width: 64
     panel_height: 64
     brightness: 32
+    # 6-bit BCM saves ~50 KB of DMA heap vs the 8-bit default, leaving enough
+    # contiguous RAM for Berry to compile/switch scripts and for API uploads.
+    bit_depth: 6
     e_pin: GPIO18
     auto_clear_enabled: false
     double_buffer: true  # tear-free flips; incremental faces reseed via IClockface::beginFrame()

@@ -45,10 +45,10 @@ At each display tick (`update_interval: 32ms`) ESPHome calls
 they are editable without recompiling the firmware, uploadable at runtime,
 stored as plain text on littlefs, and seeded automatically into the build. The
 C++ clockface interface is kept for compatibility with the existing compiled
-faces (House, Pacman) and for maintaining them, not for new faces. Faces that
+faces (House) and for maintaining them, not for new faces. Faces that
 would need heavy native work should first be evaluated as scripts using block
 primitives, precomputed tables, and rectangle-run sprites (as in
-`scripts/mario.be`).
+`scripts/plumber.be`).
 
 Both are `IClockface` implementations registered in the same
 `ClockfaceManager`, so selection by name, rotation, and the display loop are
@@ -191,7 +191,7 @@ automatically at boot.
 ## Limitations / future work
 
 - Script faces have no native sprite blitter, custom fonts, or event bus;
-  encode sprites as rectangle runs (see `scripts/mario.be`) and draw with the
+  encode sprites as rectangle runs (see `scripts/plumber.be`) and draw with the
   provided `cw_*` primitives instead of falling back to a new C++ face.
 - Berry execution is interpreted and slower than C++; performance-sensitive
   scripts should use block primitives rather than per-pixel loops.

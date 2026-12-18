@@ -1,4 +1,4 @@
-# Top Gear 2 clockface in Berry.
+# Retroracer clockface in Berry.
 #
 # Homage to the SNES racer: pseudo-3D road with scrolling asphalt bands,
 # red/white rumble strips, dashed center line, curves and roadside pines and
@@ -481,7 +481,7 @@ def draw_hud(now)
   cw_fill_rect(0, 1, 64, 1, bar_hi)
   cw_fill_rect(0, HUD_H - 2, 64, 1, red)
   cw_fill_rect(0, HUD_H - 1, 64, 1, rgb(8, 8, 16))
-  # Corner accents in Top Gear red/yellow
+  # Corner accents in classic red/yellow
   cw_pixel(1, 0, yellow)
   cw_pixel(62, 0, yellow)
   cw_pixel(1, HUD_H - 3, yellow)

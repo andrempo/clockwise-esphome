@@ -78,9 +78,9 @@ def update()
 end
 ```
 
-A complete example is `scripts/matrix.be`. `scripts/mario.be` is a port of
-the Mario face that embeds its sprites as rectangle runs so the script only
-uses the built-in `cw_fill_rect`/`cw_text` primitives. `scripts/house.be` is
+A complete example is `scripts/glyphrain.be`. `scripts/plumber.be` embeds its
+sprites as rectangle runs so the script only uses the built-in
+`cw_fill_rect`/`cw_text` primitives. `scripts/house.be` is
 the Berry port of the legacy `cw-cf-house` procedural landscape (time-of-day
 sky palette, sun/moon arc, clouds, mountains, lake, house, and ambient
 life such as birds, duck, shooting stars and rain).
@@ -126,20 +126,20 @@ compiled host CLI is cached in `.esphome/berry-cli/`) and `Pillow`:
 
 ```bash
 uv run esphome compile clockwise.yaml   # fetches Berry sources into .esphome/
-python3 tools/preview_berry.py scripts/matrix.be   # -> docs/matrix-preview.gif
+python3 tools/preview_berry.py scripts/glyphrain.be   # -> docs/glyphrain-preview.gif
 # or if Pillow is not installed in the global Python:
-uv run --with pillow python tools/preview_berry.py scripts/matrix.be --out docs/matrix-preview.gif
+uv run --with pillow python tools/preview_berry.py scripts/glyphrain.be --out docs/glyphrain-preview.gif
 ```
 
 Useful options: `--seconds 6`, `--warmup-ms 1000`, `--step-ms 32`,
 `--sample-every 2`, `--scale 4`, `--time 12:34`, and `--berry PATH` to use an
 existing host Berry CLI instead of building/caching one.
 
-Preview of `scripts/matrix.be` (generated with this tool):
-[`docs/matrix-preview.gif`](docs/matrix-preview.gif).
+Preview of `scripts/glyphrain.be` (generated with this tool):
+[`docs/glyphrain-preview.gif`](docs/glyphrain-preview.gif).
 
-Preview of `scripts/snoopy.be`:
-[`docs/snoopy-preview.gif`](docs/snoopy-preview.gif).
+Preview of `scripts/beagle.be`:
+[`docs/beagle-preview.gif`](docs/beagle-preview.gif).
 
 Preview of `scripts/house.be` (procedural landscape, daytime):
 [`docs/house-preview.gif`](docs/house-preview.gif). Regenerate with:
@@ -164,9 +164,9 @@ To upload a local script from the command line (writes it to littlefs and
 reactivates the matching face so the change takes effect immediately):
 
 ```bash
-uv run python tools/upload_berry.py scripts/matrix.be
+uv run python tools/upload_berry.py scripts/glyphrain.be
 # override the device or face name if needed:
-uv run python tools/upload_berry.py scripts/matrix.be --host matrix-display.local --face Matrix
+uv run python tools/upload_berry.py scripts/glyphrain.be --host matrix-display.local --face Matrix
 ```
 
 The device defaults to `matrix-display.local` (or `CLOCKWISE_HOST`). The script

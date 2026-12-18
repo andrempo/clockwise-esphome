@@ -4,6 +4,7 @@
 
 #include "esphome/core/log.h"
 #include "esp_random.h"
+#include "esp_heap_caps.h"
 #include "berry.h"
 #ifdef ESP_PLATFORM
 #include <Arduino.h>  // millis() via arduino_compat shim on esp-idf builds
@@ -230,13 +231,28 @@ bool callGlobal(ScriptRuntime &rt, const char *fn, bool optional) {
   return res == 0;
 }
 
+// Berry's public be_loadbuffer() needs the whole source contiguous in RAM.
+// After WiFi/HUB75/lwIP init the ESP32 heap is fragmented (largest free block
+// can be ~14 KB), so a multi-KB std::string allocation throws std::bad_alloc
+// and aborts. Stream the script from littlefs straight into Berry's parser
+// instead using the internal streaming entry point (same as be_loadfile).
+extern "C" int be_protectedparser(bvm *vm, const char *fname, const char *(*reader)(void *, size_t *),
+                                  void *data, bbool islocal);
+
+static const char *scriptSourceReader(void *data, size_t *size) {
+  return ScriptStorage::instance().readScriptChunk(*static_cast<ScriptReader *>(data), size);
+}
+
 void startRuntime(const std::string &name, const std::string &filename,
                   esphome::clockwise_component::ESPHomeGFXWrapper *gfx_ptr, CWDateTime *dt) {
   destroyRuntime();
+  ESP_LOGI(TAG, "[%s] heap start free=%u largest=%u", name.c_str(),
+           (unsigned) heap_caps_get_free_size(MALLOC_CAP_8BIT),
+           (unsigned) heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
 
-  std::string src;
-  if (!ScriptStorage::instance().readScript(filename, src)) {
-    ESP_LOGE(TAG, "[%s] unable to read script '%s'", name.c_str(), filename.c_str());
+  ScriptReader reader;
+  if (!ScriptStorage::instance().openScriptReader(filename, reader)) {
+    ESP_LOGE(TAG, "[%s] unable to open script '%s'", name.c_str(), filename.c_str());
     return;
   }
 
@@ -269,20 +285,29 @@ void startRuntime(const std::string &name, const std::string &filename,
   be_regfunc(vm, "cw_month", l_month);
   be_regfunc(vm, "cw_weekday", l_weekday);
 
-  int res = be_loadbuffer(vm, filename.c_str(), src.data(), src.size());
+  int res = be_protectedparser(vm, filename.c_str(), scriptSourceReader, &reader, bfalse);
+  ScriptStorage::instance().closeScriptReader(reader);
   if (res == 0)
     res = be_pcall(vm, 0);
   if (res != 0) {
     const char *err = be_tostring(vm, -1);
-    ESP_LOGE(TAG, "[%s] compile error: %s", name.c_str(), err ? err : "?");
+    ESP_LOGE(TAG, "[%s] compile error (%d): %s", name.c_str(), res, err ? err : "?");
     be_pop(vm, 1);
     g_rt->broken = true;
+    if (res == BE_MALLOC_FAIL) {
+      // An OOM during parsing can leave the GC list inconsistent and
+      // be_vm_delete() then asserts/double-frees (reboot loop). Leak this VM
+      // rather than crashing; the next face creates a fresh one.
+      g_rt->vm = nullptr;
+    }
     return;
   }
   be_pop(vm, 1);  // result of top-level chunk
 
   callGlobal(*g_rt, "setup", true);
-  ESP_LOGI(TAG, "[%s] loaded script '%s' (%u bytes)", name.c_str(), filename.c_str(), (unsigned) src.size());
+  ESP_LOGI(TAG, "[%s] loaded script '%s' free=%u largest=%u", name.c_str(), filename.c_str(),
+           (unsigned) heap_caps_get_free_size(MALLOC_CAP_8BIT),
+           (unsigned) heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
 }
 
 void updateRuntime() {

@@ -1,4 +1,4 @@
-# Breakout clockface in Berry.
+# Brickbreaker clockface in Berry.
 #
 # Retro brick-breaker built around the clock: four color-striped brick rows
 # (red/orange/yellow/green), an autonomous paddle that tracks a bouncing ball,
@@ -12,7 +12,7 @@ import string
 
 var PI = 3.14159265
 
-# RGB565 palette (classic Breakout overlay colors on black)
+# RGB565 palette (classic arcade overlay colors on black)
 var C_BLACK = 0x0000
 var C_CLOCK = 0xFFFF
 var C_COLON = 0xFDA5        # amber

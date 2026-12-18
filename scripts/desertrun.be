@@ -1,7 +1,7 @@
-# Chrome Dino clockface in Berry.
+# Desert Run clockface in Berry.
 #
 # Retro monochrome desert runner: a 20x22 pixel T-Rex (redrawn from the
-# iconic Chrome offline sprite silhouette) auto-runs across a scrolling
+# classic pixel desert-runner silhouette) auto-runs across a scrolling
 # ground line, jumping over small/medium/tall pixel cacti while clouds drift
 # and a pterodactyl flaps past at head height. Every ~14s the run pauses for
 # a blinking GAME OVER flash (with bumped pose) and instantly restarts.
@@ -36,7 +36,7 @@ var GAME_LIMIT = 14.0                   # seconds before GAME OVER flash
 var GAMEOVER_DUR = 1.6
 
 # Sprite rectangle runs: flat [x, y, w, h, ...] in sprite-local pixels.
-# Dino frames are 20x22 and follow the Chrome offline T-Rex silhouette:
+# Dino frames are 20x22 and follow the classic pixel T-Rex silhouette:
 # flat-topped blocky head with snout/mouth notch, 1px eye hole, tiny arm,
 # tapered up-left tail, and alternating running legs plus a crashed pose.
 var DINO_RUN_A_RLE = [

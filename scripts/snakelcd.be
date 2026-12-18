@@ -1,6 +1,6 @@
-# Nokia 3310 Snake clockface in Berry.
+# Snake LCD clockface in Berry.
 #
-# Emulates a monochrome green-grey Nokia 3310 LCD: a slim status bar with
+# Emulates a monochrome green-grey retro LCD phone screen: a slim status bar with
 # signal bars, battery and a small blinking HH:MM clock, a 15x10 self-playing
 # Snake game filling the screen, and a tiny soft-key / score strip at the
 # bottom. The snake uses a small greedy + flood-fill AI so it keeps eating,

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -7,6 +8,13 @@
 
 struct lfs;
 struct lfs_config;
+
+// Pull-based stream for feeding Berry's parser straight from littlefs without
+// requiring a large contiguous source buffer on the (fragmented) ESP32 heap.
+struct ScriptReader {
+  void *file{nullptr};
+  char buf[256];
+};
 
 class ScriptStorage {
  public:
@@ -19,8 +27,12 @@ class ScriptStorage {
   // Returns sorted list of "*.be" filenames in the filesystem root.
   std::vector<std::string> listScripts();
   bool readScript(const std::string &filename, std::string &out);
+  bool openScriptReader(const std::string &filename, ScriptReader &reader);
+  const char *readScriptChunk(ScriptReader &reader, size_t *size);
+  void closeScriptReader(ScriptReader &reader);
   bool writeScript(const std::string &filename, const std::string &content);
   bool writeIfMissing(const std::string &filename, const std::string &content);
+  bool writeIfMissing(const char *filename, const char *content, size_t size);
   bool exists(const std::string &filename);
 
   // Accepts "name" or "name.be"; returns normalized filename ("name.be")

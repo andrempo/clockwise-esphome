@@ -1,10 +1,10 @@
-# Dragon Radar clockface in Berry.
+# Orb Radar clockface in Berry.
 # Requires the Clockwise script API: cw_* drawing helpers and time getters.
 #
-# A retro-futuristic Dragon Radar prop dominates the 64x64 screen: a round
+# A retro-futuristic Orb Radar prop dominates the 64x64 screen: a round
 # metal-bezel casing with a top button and bottom controls surrounds a dark
 # green radar screen with range rings, crosshairs, range ticks and a rotating
-# sweep beam with a fading trail.  Seven orange Dragon Balls with red stars
+# sweep beam with a fading trail.  Seven orange radar orbs with red stars
 # orbit the screen at different radii and speeds, pulsing with an amber glow
 # (and flashing brighter as the sweep passes over them).  Green radar blips
 # blink around the scope.  The time is a small size-1 HH:MM LCD readout in the
