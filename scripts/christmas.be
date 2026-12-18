@@ -225,7 +225,7 @@ def update_snow(dt)
 end
 
 def draw_clock()
-  var t = string.format("%02d:%02d", cw_hour(), cw_minute())
+  var t = cw_clock_text()
   cw_text(2, 2, t, WARM, 1, SKY)
 end
 

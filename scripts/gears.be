@@ -37,35 +37,32 @@ var C_HAND_HOUR = 0
 var C_HAND_SEC = 0
 var C_GLOW = 0
 
-def rgb(r, g, b)
-  return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-end
 
 def round_i(v)
   return int(math.floor(v + 0.5))
 end
 
 def setup()
-  C_BG = rgb(22, 16, 13)
-  C_BG_GRAIN = rgb(32, 23, 17)
-  C_BG_DARK = rgb(10, 8, 8)
-  C_FRAME = rgb(62, 44, 28)
-  C_BRASS = rgb(194, 144, 54)
-  C_BRASS_HI = rgb(248, 206, 110)
-  C_BRASS_DK = rgb(112, 78, 28)
-  C_COPPER = rgb(194, 96, 48)
-  C_COPPER_HI = rgb(246, 148, 82)
-  C_COPPER_DK = rgb(112, 50, 24)
-  C_STEEL = rgb(126, 140, 156)
-  C_STEEL_HI = rgb(196, 208, 222)
-  C_STEEL_DK = rgb(62, 70, 82)
-  C_DIAL = rgb(14, 11, 12)
-  C_TICK = rgb(246, 210, 126)
-  C_TICK_DIM = rgb(172, 132, 68)
-  C_HAND = rgb(255, 240, 198)
-  C_HAND_HOUR = rgb(236, 202, 136)
-  C_HAND_SEC = rgb(255, 104, 58)
-  C_GLOW = rgb(255, 238, 186)
+  C_BG = cw_rgb(22, 16, 13)
+  C_BG_GRAIN = cw_rgb(32, 23, 17)
+  C_BG_DARK = cw_rgb(10, 8, 8)
+  C_FRAME = cw_rgb(62, 44, 28)
+  C_BRASS = cw_rgb(194, 144, 54)
+  C_BRASS_HI = cw_rgb(248, 206, 110)
+  C_BRASS_DK = cw_rgb(112, 78, 28)
+  C_COPPER = cw_rgb(194, 96, 48)
+  C_COPPER_HI = cw_rgb(246, 148, 82)
+  C_COPPER_DK = cw_rgb(112, 50, 24)
+  C_STEEL = cw_rgb(126, 140, 156)
+  C_STEEL_HI = cw_rgb(196, 208, 222)
+  C_STEEL_DK = cw_rgb(62, 70, 82)
+  C_DIAL = cw_rgb(14, 11, 12)
+  C_TICK = cw_rgb(246, 210, 126)
+  C_TICK_DIM = cw_rgb(172, 132, 68)
+  C_HAND = cw_rgb(255, 240, 198)
+  C_HAND_HOUR = cw_rgb(236, 202, 136)
+  C_HAND_SEC = cw_rgb(255, 104, 58)
+  C_GLOW = cw_rgb(255, 238, 186)
 
   # Precompute sin/cos for 360 integer degrees.
   SIN_T = []

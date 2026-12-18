@@ -56,9 +56,6 @@ var rain_rows = 8
 var last_ms = 0
 var rng = 1
 
-def rgb(r, g, b)
-  return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-end
 
 def rnd(maxv)
   rng = (rng * 1103515245 + 12345) & 0x7fffffff
@@ -98,7 +95,7 @@ def make_palette(scale)
   var i = 0
   while i < size(levels)
     var g = int(levels[i] * scale)
-    pal.push(rgb(0, g, 0))
+    pal.push(cw_rgb(0, g, 0))
     i = i + 1
   end
   return pal
@@ -140,7 +137,7 @@ def setup()
     gi = gi + 1
   end
   palettes = [make_palette(1.0), make_palette(0.88), make_palette(0.76)]
-  head_colors = [0xFFFF, 0xFFFF, rgb(190, 255, 190)]
+  head_colors = [0xFFFF, 0xFFFF, cw_rgb(190, 255, 190)]
 
   col_count = cw_width() / PITCH_X
   rain_rows = cw_height() / PITCH_Y
@@ -215,7 +212,7 @@ def draw_clock()
   # 3x5 glyph clock in the bottom-left corner, same size as the rain glyphs.
   var tx = 2
   var ty = cw_height() - 6
-  var col = rgb(80, 230, 130)
+  var col = cw_rgb(80, 230, 130)
   var hh = cw_hour()
   var mm = cw_minute()
   draw_glyph(tx, ty, hh / 10, col)

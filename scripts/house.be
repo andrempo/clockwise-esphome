@@ -97,9 +97,6 @@ var STAR_TAIL_COLOR = 0
 # ============================================================
 # Small helpers
 # ============================================================
-def rgb(r, g, b)
-  return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-end
 
 def interpolate_color(c1, c2, t)
   var r1 = (c1 >> 11) & 0x1F
@@ -161,13 +158,13 @@ def blend_scene(pal, w)
   var r = w[0] * pal[0][0] + w[1] * pal[1][0] + w[2] * pal[2][0] + w[3] * pal[3][0]
   var g = w[0] * pal[0][1] + w[1] * pal[1][1] + w[2] * pal[2][1] + w[3] * pal[3][1]
   var b = w[0] * pal[0][2] + w[1] * pal[1][2] + w[2] * pal[2][2] + w[3] * pal[3][2]
-  return rgb(int(r), int(g), int(b))
+  return cw_rgb(int(r), int(g), int(b))
 end
 
 def get_sky_color(hour, minute)
   var w = get_time_weights(hour + minute / 60.0)
   var p = compute_sky_palette(w)
-  return rgb(p[3], p[4], p[5])
+  return cw_rgb(p[3], p[4], p[5])
 end
 
 # ============================================================
@@ -359,7 +356,7 @@ def draw_sky(sky_color, hour)
     var r = int(pal[0] + (pal[3] - pal[0]) * t)
     var g = int(pal[1] + (pal[4] - pal[1]) * t)
     var b = int(pal[2] + (pal[5] - pal[2]) * t)
-    cw_fill_rect(0, y, 64, 1, rgb(r, g, b))
+    cw_fill_rect(0, y, 64, 1, cw_rgb(r, g, b))
     y = y + 1
   end
 
@@ -378,7 +375,7 @@ def draw_sky(sky_color, hour)
       if on
         bright = int(night_weight * 255)
       end
-      cw_pixel(STAR_X[i], STAR_Y[i], rgb(bright, bright, bright))
+      cw_pixel(STAR_X[i], STAR_Y[i], cw_rgb(bright, bright, bright))
       i = i + 1
     end
   end
@@ -414,9 +411,9 @@ def draw_sun_moon(hour, minute)
   var sun_op = sun[2]
   if sun_op > 25
     var bright = sun_op
-    cw_circle(sun_x, sun_y, 4, rgb(int(bright * 0.55), int(bright * 0.45), int(bright * 0.2)))
-    cw_fill_circle(sun_x, sun_y, 4, rgb(int(bright * 0.8), int(bright * 0.65), int(bright * 0.3)))
-    cw_fill_circle(sun_x, sun_y, 2, rgb(bright, int(bright * 0.95), int(bright * 0.55)))
+    cw_circle(sun_x, sun_y, 4, cw_rgb(int(bright * 0.55), int(bright * 0.45), int(bright * 0.2)))
+    cw_fill_circle(sun_x, sun_y, 4, cw_rgb(int(bright * 0.8), int(bright * 0.65), int(bright * 0.3)))
+    cw_fill_circle(sun_x, sun_y, 2, cw_rgb(bright, int(bright * 0.95), int(bright * 0.55)))
   end
 
   var moon_op = 0.0
@@ -443,14 +440,14 @@ def draw_sun_moon(hour, minute)
     var moon_x = int(10.0 + progress * 44.0)
     var moon_y = int(18.0 - 10.0 * 4.0 * progress * (1.0 - progress))
     var moon_bright = int(200 * moon_op)
-    var moon_color = rgb(moon_bright, moon_bright, int(moon_bright * 1.05))
+    var moon_color = cw_rgb(moon_bright, moon_bright, int(moon_bright * 1.05))
     cw_fill_circle(moon_x, moon_y, 4, moon_color)
 
     var pal = compute_sky_palette(get_time_weights(time))
     var sr = int((pal[0] + pal[3]) / 2)
     var sg = int((pal[1] + pal[4]) / 2)
     var sb = int((pal[2] + pal[5]) / 2)
-    cw_fill_circle(moon_x + 2, moon_y - 1, 3, rgb(sr, sg, sb))
+    cw_fill_circle(moon_x + 2, moon_y - 1, 3, cw_rgb(sr, sg, sb))
   end
 end
 
@@ -552,7 +549,7 @@ def draw_water(water_color, sky_bot, sun_x, sun_op, grass_color)
   if sun_op > 38 && sun_x >= 5 && sun_x <= 40
     var drift = ripple_offset % 3 - 1
     var bright = sun_op
-    var shimmer = rgb(int(bright * 0.9), int(bright * 0.8), int(bright * 0.4))
+    var shimmer = cw_rgb(int(bright * 0.9), int(bright * 0.8), int(bright * 0.4))
     var cx = sun_x + drift
     cw_fill_rect(cx - 3, 29, 6, 1, shimmer)
     cw_fill_rect(cx - 2, 31, 4, 1, shimmer)
@@ -652,7 +649,7 @@ def draw_foreground(grass_color, path_color, tree_color, leaves_color, fence_col
 
   # Path
   draw_spans(PATH_SPANS, path_color)
-  var path_edge = rgb(122, 106, 58)
+  var path_edge = cw_rgb(122, 106, 58)
   cw_pixel(17, 60, path_edge)
   cw_pixel(28, 60, path_edge)
   cw_pixel(18, 56, path_edge)
@@ -921,7 +918,7 @@ def draw_clock_digits(hour, minute, sky_color, now)
   if int(now / 1000) % 2 == 0
     colon = ":"
   end
-  var t = string.format("%02d%s%02d", hour, colon, minute)
+  var t = cw_clock_text(colon)
   var tw = cw_text_width(t, 1)
   var x = 64 - tw - 2 + 1
   var y = 64 - 7 - 2

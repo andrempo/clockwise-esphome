@@ -79,27 +79,6 @@ var trail_x = [-10, -10, -10]
 var trail_y = [-10, -10, -10]
 var trail_tick = 0
 
-def scale_color(c, f)
-  var r = int(((c >> 11) & 0x1F) * f)
-  var g = int(((c >> 5) & 0x3F) * f)
-  var b = int((c & 0x1F) * f)
-  if r > 31
-    r = 31
-  elif r < 0
-    r = 0
-  end
-  if g > 63
-    g = 63
-  elif g < 0
-    g = 0
-  end
-  if b > 31
-    b = 31
-  elif b < 0
-    b = 0
-  end
-  return (r << 11) | (g << 5) | b
-end
 
 def reset_wave()
   bricks = []
@@ -300,7 +279,7 @@ def draw_particles()
   while i < size(particles)
     var p = particles[i]
     var f = p[4] / p[5]
-    cw_pixel(p[0], p[1], scale_color(p[6], 0.30 + 0.70 * f))
+    cw_pixel(p[0], p[1], cw_scale_color(p[6], 0.30 + 0.70 * f))
     i = i + 1
   end
 end

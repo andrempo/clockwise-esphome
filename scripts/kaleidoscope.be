@@ -50,9 +50,6 @@ var med_text = 0
 var dot_color = 0
 var line_color = 0
 
-def rgb(r, g, b)
-  return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-end
 
 def build_palette()
   var out = []
@@ -74,7 +71,7 @@ def build_palette()
     var r = int(p0[1] + (p1[1] - p0[1]) * f + 0.5)
     var g = int(p0[2] + (p1[2] - p0[2]) * f + 0.5)
     var b = int(p0[3] + (p1[3] - p0[3]) * f + 0.5)
-    out.push(rgb(r, g, b))
+    out.push(cw_rgb(r, g, b))
     i = i + 1
   end
   return out
@@ -115,11 +112,11 @@ def setup()
   pal = build_palette()
   build_tables()
 
-  med_bg = rgb(3, 5, 14)
-  med_border = rgb(66, 96, 138)
-  med_text = rgb(238, 244, 255)
-  dot_color = rgb(212, 228, 255)
-  line_color = rgb(3, 5, 14)
+  med_bg = cw_rgb(3, 5, 14)
+  med_border = cw_rgb(66, 96, 138)
+  med_text = cw_rgb(238, 244, 255)
+  dot_color = cw_rgb(212, 228, 255)
+  line_color = cw_rgb(3, 5, 14)
 
   anim_ms = 0
   last_ms = cw_millis()
@@ -193,7 +190,7 @@ def draw_clock(now)
   if (now % 1000) >= 500
     colon = " "
   end
-  var text = string.format("%02d%s%02d", cw_hour(), colon, cw_minute())
+  var text = cw_clock_text(colon)
   cw_text(17, 28, text, med_text, 1)
 
   # Subtle 2x2 seconds bead orbiting near the outer edge.

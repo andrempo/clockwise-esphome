@@ -122,7 +122,12 @@ Scripts draw through global C functions (`cw_clear`, `cw_fill_rect`,
 C++ faces, and read time through `cw_hour()` / `cw_minute()` /
 `cw_second()` / date getters. The API surface is deliberately flat and small:
 it is stable for scripts, cheap in flash/RAM, and keeps the Berry bindings
-independent of C++ class layout.
+independent of C++ class layout. Shared drawing/utility helpers (`cw_rgb`,
+`cw_lerp_color`, `cw_scale_color`, `cw_hsv`, `cw_draw_rle`,
+`cw_text_centered`, `cw_clock_text`, `cw_ampm`, `cw_safe_height`) live in the
+native layer too, so scripts do not need to duplicate them and stay consistent
+across faces; `tools/preview_berry.py` mirrors the same helpers in its host
+mock.
 
 Script faces redraw the whole frame during `update()`. They do not use the
 double-buffer reseed hook (`needsDoubleBuffer()` stays false, `beginFrame()` is

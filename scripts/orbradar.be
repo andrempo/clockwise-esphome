@@ -80,9 +80,6 @@ var COL_HUB_HI = 0
 var COL_LCD_BG = 0
 var COL_LCD_TEXT = 0
 
-def rgb(r, g, b)
-  return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-end
 
 def lut_idx(deg)
   return int(deg * 256.0 / 360.0 + 0.5) & 255
@@ -113,11 +110,11 @@ def build_sweep()
   var k = 0
   while k < TRAIL_N
     if k == 0
-      trail_col.push(rgb(220, 255, 232))
+      trail_col.push(cw_rgb(220, 255, 232))
     else
       var f = 1.0 - k / real(TRAIL_N - 1)
       f = f * f
-      trail_col.push(rgb(int(4 + 156 * f), int(14 + 226 * f), int(8 + 150 * f)))
+      trail_col.push(cw_rgb(int(4 + 156 * f), int(14 + 226 * f), int(8 + 150 * f)))
     end
     k = k + 1
   end
@@ -175,37 +172,37 @@ def build_bezel()
 end
 
 def setup()
-  COL_BG = rgb(1, 4, 6)
-  COL_OUTER = rgb(8, 16, 20)
-  COL_METAL = rgb(66, 94, 100)
-  COL_METAL_DARK = rgb(30, 46, 52)
-  COL_METAL_HI = rgb(152, 190, 188)
-  COL_METAL_HI2 = rgb(108, 142, 146)
-  COL_RIM = rgb(12, 26, 28)
-  COL_SCR_EDGE = rgb(2, 18, 16)
-  COL_SCR_MID = rgb(3, 24, 20)
-  COL_SCR_IN = rgb(4, 30, 24)
-  COL_RING = rgb(18, 106, 74)
-  COL_RING_OUT = rgb(28, 146, 100)
-  COL_CROSS = rgb(12, 78, 58)
-  COL_TICK = rgb(86, 214, 146)
-  COL_BLIP = rgb(170, 255, 186)
-  COL_BLIP_DIM = rgb(62, 150, 92)
-  COL_GLOW_FAR = rgb(86, 34, 4)
-  COL_GLOW_NEAR = rgb(198, 90, 12)
-  COL_GLOW_MID = rgb(114, 46, 4)
-  COL_GLOW_DIM = rgb(62, 26, 2)
-  COL_BALL = rgb(255, 150, 22)
-  COL_BALL_SH = rgb(186, 74, 8)
-  COL_BALL_HI = rgb(255, 244, 158)
-  COL_STAR = rgb(255, 26, 22)
-  COL_RED_BTN = rgb(232, 52, 38)
-  COL_RED_HI = rgb(255, 168, 130)
-  COL_LED_GREEN = rgb(96, 255, 150)
-  COL_HUB_FRAME = rgb(80, 110, 114)
-  COL_HUB_HI = rgb(142, 178, 178)
-  COL_LCD_BG = rgb(2, 12, 10)
-  COL_LCD_TEXT = rgb(118, 228, 156)
+  COL_BG = cw_rgb(1, 4, 6)
+  COL_OUTER = cw_rgb(8, 16, 20)
+  COL_METAL = cw_rgb(66, 94, 100)
+  COL_METAL_DARK = cw_rgb(30, 46, 52)
+  COL_METAL_HI = cw_rgb(152, 190, 188)
+  COL_METAL_HI2 = cw_rgb(108, 142, 146)
+  COL_RIM = cw_rgb(12, 26, 28)
+  COL_SCR_EDGE = cw_rgb(2, 18, 16)
+  COL_SCR_MID = cw_rgb(3, 24, 20)
+  COL_SCR_IN = cw_rgb(4, 30, 24)
+  COL_RING = cw_rgb(18, 106, 74)
+  COL_RING_OUT = cw_rgb(28, 146, 100)
+  COL_CROSS = cw_rgb(12, 78, 58)
+  COL_TICK = cw_rgb(86, 214, 146)
+  COL_BLIP = cw_rgb(170, 255, 186)
+  COL_BLIP_DIM = cw_rgb(62, 150, 92)
+  COL_GLOW_FAR = cw_rgb(86, 34, 4)
+  COL_GLOW_NEAR = cw_rgb(198, 90, 12)
+  COL_GLOW_MID = cw_rgb(114, 46, 4)
+  COL_GLOW_DIM = cw_rgb(62, 26, 2)
+  COL_BALL = cw_rgb(255, 150, 22)
+  COL_BALL_SH = cw_rgb(186, 74, 8)
+  COL_BALL_HI = cw_rgb(255, 244, 158)
+  COL_STAR = cw_rgb(255, 26, 22)
+  COL_RED_BTN = cw_rgb(232, 52, 38)
+  COL_RED_HI = cw_rgb(255, 168, 130)
+  COL_LED_GREEN = cw_rgb(96, 255, 150)
+  COL_HUB_FRAME = cw_rgb(80, 110, 114)
+  COL_HUB_HI = cw_rgb(142, 178, 178)
+  COL_LCD_BG = cw_rgb(2, 12, 10)
+  COL_LCD_TEXT = cw_rgb(118, 228, 156)
 
   build_lut()
   build_sweep()
@@ -392,7 +389,7 @@ def draw_hub(now)
   if (now % 1000) >= 500
     colon = " "
   end
-  var txt = string.format("%02d%s%02d", cw_hour(), colon, cw_minute())
+  var txt = cw_clock_text(colon)
   cw_text(18, 27, txt, COL_LCD_TEXT, 1)
 end
 

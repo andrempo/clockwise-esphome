@@ -115,27 +115,6 @@ var last_ms = 0
 var lamp_flash = 0.0
 var score = 0
 
-def scale_color(c, f)
-  var r = int(((c >> 11) & 0x1F) * f)
-  var g = int(((c >> 5) & 0x3F) * f)
-  var b = int((c & 0x1F) * f)
-  if r > 31
-    r = 31
-  elif r < 0
-    r = 0
-  end
-  if g > 63
-    g = 63
-  elif g < 0
-    g = 0
-  end
-  if b > 31
-    b = 31
-  elif b < 0
-    b = 0
-  end
-  return (r << 11) | (g << 5) | b
-end
 
 def add_sparks(px, py, col, count)
   var i = 0
@@ -526,9 +505,9 @@ def draw_particles()
     var f = p[4] / p[5]
     var col = p[6]
     if f < 0.30
-      col = scale_color(col, 0.35)
+      col = cw_scale_color(col, 0.35)
     elif f < 0.62
-      col = scale_color(col, 0.65)
+      col = cw_scale_color(col, 0.65)
     end
     cw_pixel(int(p[0]), int(p[1]), col)
     i = i + 1

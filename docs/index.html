@@ -139,8 +139,8 @@
           <h2>Pick your next <span class="grad-text">clockface</span></h2>
         </div>
         <p class="section-sub">
-          Live previews rendered straight from the firmware scripts at 64×64.
-          Click any face to inspect it up close.
+          Click any face to run its unmodified Berry script live in your browser
+          on a 64×64 framebuffer — real time, real pixels, no reflash.
         </p>
       </div>
 
@@ -194,7 +194,7 @@
             </div>
             <div>
               <h3>Previews without flashing</h3>
-              <p><code>tools/preview_berry.py</code> runs the unmodified script on the host against a 64×64 mock framebuffer and records an animated GIF.</p>
+              <p>Open any face and the site runs its Berry script in a WebAssembly VM against a 64×64 mock framebuffer. <code>tools/preview_berry.py</code> renders the gallery GIFs the same way.</p>
             </div>
           </article>
         </div>
@@ -273,7 +273,7 @@
       </div>
     </div>
     <div class="container footer-note">
-      <span>Preview GIFs rendered on the host with <code>tools/preview_berry.py</code>.</span>
+      <span>Gallery GIFs rendered with <code>tools/preview_berry.py</code> · open a face to run its Berry script live in the browser.</span>
       <span>/* pixels, not promises */</span>
     </div>
   </footer>
@@ -288,7 +288,12 @@
       <div class="lb-visual">
         <div class="lb-screen led-screen">
           <img id="lb-gif" src="" alt="" width="256" height="256">
+          <canvas id="lb-canvas" width="64" height="64" role="img" aria-label="" hidden></canvas>
           <span class="led-grid" aria-hidden="true"></span>
+          <span class="lb-live-badge" id="lb-live-badge" hidden>
+            <i aria-hidden="true"></i>
+            <span id="lb-live-label">Loading live preview</span>
+          </span>
         </div>
         <div class="lb-visual-meta">
           <span class="now-dot" aria-hidden="true"></span>

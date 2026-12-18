@@ -69,39 +69,8 @@ var dash_c = 0
 var STAR_X = [37, 44, 50, 63, 38, 47, 52, 62, 41, 36, 49, 63, 43, 48, 54]
 var STAR_Y = [2, 4, 1, 3, 8, 7, 9, 11, 10, 5, 5, 15, 1, 10, 14]
 
-def rgb(r, g, b)
-  return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-end
 
-def lerp_color(c1, c2, t)
-  if t < 0.0
-    t = 0.0
-  elif t > 1.0
-    t = 1.0
-  end
-  var r1 = (c1 >> 11) & 0x1F
-  var g1 = (c1 >> 5) & 0x3F
-  var b1 = c1 & 0x1F
-  var r2 = (c2 >> 11) & 0x1F
-  var g2 = (c2 >> 5) & 0x3F
-  var b2 = c2 & 0x1F
-  var r = r1 + int((r2 - r1) * t)
-  var g = g1 + int((g2 - g1) * t)
-  var b = b1 + int((b2 - b1) * t)
-  return (r << 11) | (g << 5) | b
-end
 
-def scale_color(c, f)
-  if f < 0.0
-    f = 0.0
-  elif f > 1.0
-    f = 1.0
-  end
-  var r = int(((c >> 11) & 0x1F) * f)
-  var g = int(((c >> 5) & 0x3F) * f)
-  var b = int((c & 0x1F) * f)
-  return (r << 11) | (g << 5) | b
-end
 
 # 3x5 micro glyph rows, bit 2 = left column, bit 0 = right column.
 def glyph_rows(ch)
@@ -153,65 +122,65 @@ def setup()
   last_ms = cw_millis()
   scroll = 0.0
 
-  outline_c = rgb(24, 28, 42)
-  silver_hi = rgb(224, 230, 242)
-  silver = rgb(170, 178, 196)
-  silver_mid = rgb(126, 136, 158)
-  bumper_hi = rgb(82, 88, 104)
-  bumper_mid = rgb(38, 40, 52)
-  bumper_lo = rgb(20, 22, 30)
-  glass_c = rgb(6, 10, 22)
-  glass_hi = rgb(20, 30, 56)
-  seat_c = rgb(18, 20, 34)
-  star_bright = rgb(232, 238, 255)
-  star_dim = rgb(126, 132, 172)
-  tower_c = rgb(18, 14, 40)
-  tower_hi = rgb(50, 30, 76)
-  terrain_c = rgb(16, 10, 30)
-  grid_c = rgb(54, 24, 80)
-  grid_v = rgb(40, 20, 64)
-  road_a = rgb(30, 30, 48)
-  road_b = rgb(50, 46, 78)
-  edge_c = rgb(116, 226, 250)
-  panel_frame = rgb(30, 34, 44)
-  panel_hi = rgb(92, 100, 116)
-  panel_lo = rgb(14, 16, 24)
-  panel_screen = rgb(2, 8, 5)
-  label_c = rgb(38, 164, 78)
-  time_c = rgb(128, 255, 148)
-  ghost_c = rgb(6, 30, 16)
-  plate_c = rgb(232, 232, 222)
-  plate_border = rgb(22, 24, 34)
-  dmc_c = rgb(26, 44, 112)
-  cable_c = rgb(246, 152, 44)
-  cable_dark = rgb(64, 28, 16)
-  tail_red = rgb(232, 38, 42)
-  tail_hi = rgb(255, 118, 98)
-  tail_amber = rgb(246, 160, 38)
-  tail_white = rgb(226, 230, 238)
-  tire_c = rgb(12, 12, 18)
-  tire_hi = rgb(38, 42, 56)
-  shadow_c = rgb(8, 8, 16)
-  dash_c = rgb(226, 214, 172)
+  outline_c = cw_rgb(24, 28, 42)
+  silver_hi = cw_rgb(224, 230, 242)
+  silver = cw_rgb(170, 178, 196)
+  silver_mid = cw_rgb(126, 136, 158)
+  bumper_hi = cw_rgb(82, 88, 104)
+  bumper_mid = cw_rgb(38, 40, 52)
+  bumper_lo = cw_rgb(20, 22, 30)
+  glass_c = cw_rgb(6, 10, 22)
+  glass_hi = cw_rgb(20, 30, 56)
+  seat_c = cw_rgb(18, 20, 34)
+  star_bright = cw_rgb(232, 238, 255)
+  star_dim = cw_rgb(126, 132, 172)
+  tower_c = cw_rgb(18, 14, 40)
+  tower_hi = cw_rgb(50, 30, 76)
+  terrain_c = cw_rgb(16, 10, 30)
+  grid_c = cw_rgb(54, 24, 80)
+  grid_v = cw_rgb(40, 20, 64)
+  road_a = cw_rgb(30, 30, 48)
+  road_b = cw_rgb(50, 46, 78)
+  edge_c = cw_rgb(116, 226, 250)
+  panel_frame = cw_rgb(30, 34, 44)
+  panel_hi = cw_rgb(92, 100, 116)
+  panel_lo = cw_rgb(14, 16, 24)
+  panel_screen = cw_rgb(2, 8, 5)
+  label_c = cw_rgb(38, 164, 78)
+  time_c = cw_rgb(128, 255, 148)
+  ghost_c = cw_rgb(6, 30, 16)
+  plate_c = cw_rgb(232, 232, 222)
+  plate_border = cw_rgb(22, 24, 34)
+  dmc_c = cw_rgb(26, 44, 112)
+  cable_c = cw_rgb(246, 152, 44)
+  cable_dark = cw_rgb(64, 28, 16)
+  tail_red = cw_rgb(232, 38, 42)
+  tail_hi = cw_rgb(255, 118, 98)
+  tail_amber = cw_rgb(246, 160, 38)
+  tail_white = cw_rgb(226, 230, 238)
+  tire_c = cw_rgb(12, 12, 18)
+  tire_hi = cw_rgb(38, 42, 56)
+  shadow_c = cw_rgb(8, 8, 16)
+  dash_c = cw_rgb(226, 214, 172)
 
   # Sky gradient rows 0..19
   sky_cols = []
-  var top_c = rgb(8, 6, 34)
-  var mid1_c = rgb(28, 14, 64)
-  var mid2_c = rgb(72, 24, 104)
-  var low_c = rgb(128, 34, 122)
-  var bot_c = rgb(192, 54, 112)
+  var top_c = cw_rgb(8, 6, 34)
+  var mid1_c = cw_rgb(28, 14, 64)
+  var mid2_c = cw_rgb(72, 24, 104)
+  var low_c = cw_rgb(128, 34, 122)
+  var bot_c = cw_rgb(192, 54, 112)
   var y = 0
   while y < 20
     var col = top_c
     if y <= 8
-      col = lerp_color(top_c, mid1_c, y / 8.0)
+      col = cw_lerp_color(top_c, mid1_c, y / 8.0)
     elif y <= 13
-      col = lerp_color(mid1_c, mid2_c, (y - 8) / 5.0)
+      col = cw_lerp_color(mid1_c, mid2_c, (y - 8) / 5.0)
     elif y <= 17
-      col = lerp_color(mid2_c, low_c, (y - 13) / 4.0)
+      col = cw_lerp_color(mid2_c, low_c, (y - 13) / 4.0)
     else
-      col = lerp_color(low_c, bot_c, (y - 17) / 2.0)
+      col = cw_lerp_color(low_c, bot_c, (y - 17) / 2.0)
     end
     sky_cols.push(col)
     y = y + 1
@@ -221,9 +190,9 @@ def setup()
   sun_spans = []
   var sun_w = [5, 7, 9, 11, 13, 13, 13]
   var sun_c = [
-    rgb(255, 240, 150), rgb(255, 220, 110), rgb(255, 188, 90),
-    rgb(255, 152, 84), rgb(255, 116, 96), rgb(255, 84, 116),
-    rgb(240, 62, 136)
+    cw_rgb(255, 240, 150), cw_rgb(255, 220, 110), cw_rgb(255, 188, 90),
+    cw_rgb(255, 152, 84), cw_rgb(255, 116, 96), cw_rgb(255, 84, 116),
+    cw_rgb(240, 62, 136)
   ]
   y = 13
   var si = 0
@@ -352,8 +321,8 @@ def draw_sky(now)
   cw_fill_rect(55, 5, 7, 1, tower_c)
   cw_fill_rect(56, 6, 5, 14, tower_c)
   cw_fill_rect(56, 9, 1, 8, tower_hi)
-  cw_fill_rect(57, 11, 3, 3, rgb(255, 230, 160))
-  cw_fill_rect(58, 12, 1, 1, rgb(54, 32, 48))
+  cw_fill_rect(57, 11, 3, 3, cw_rgb(255, 230, 160))
+  cw_fill_rect(58, 12, 1, 1, cw_rgb(54, 32, 48))
 end
 
 def draw_ground_road(now)
@@ -414,8 +383,8 @@ def draw_ground_road(now)
   var ry = 55
   while ry < 63
     var fade = 1.0 - (ry - 55) * 0.125
-    var side_c = scale_color(rgb(170, 30, 38), pulse * fade)
-    var core_r = scale_color(rgb(220, 52, 46), pulse * fade)
+    var side_c = cw_scale_color(cw_rgb(170, 30, 38), pulse * fade)
+    var core_r = cw_scale_color(cw_rgb(220, 52, 46), pulse * fade)
     cw_fill_rect(19, ry, 1, 1, side_c)
     cw_fill_rect(20, ry, 2, 1, core_r)
     cw_fill_rect(22, ry, 1, 1, side_c)
@@ -454,9 +423,9 @@ def draw_flux(now)
   elif p > 1.0
     p = 1.0
   end
-  var glow = scale_color(rgb(255, 128, 20), 0.42 + 0.34 * p)
-  var core = scale_color(rgb(255, 224, 110), 0.82 + 0.18 * p)
-  var hot = scale_color(rgb(255, 255, 244), 0.86 + 0.14 * p)
+  var glow = cw_scale_color(cw_rgb(255, 128, 20), 0.42 + 0.34 * p)
+  var core = cw_scale_color(cw_rgb(255, 224, 110), 0.82 + 0.18 * p)
+  var hot = cw_scale_color(cw_rgb(255, 255, 244), 0.86 + 0.14 * p)
   var hub = 31
 
   # Halo lines (slightly wider glow around the Y tubes)
@@ -523,10 +492,10 @@ def draw_car(now)
   end
 
   # Rear deck vents flanking the glass base
-  cw_fill_rect(16, 34, 8, 2, rgb(26, 30, 44))
-  cw_fill_rect(40, 34, 8, 2, rgb(26, 30, 44))
-  cw_fill_rect(16, 34, 8, 1, rgb(54, 60, 80))
-  cw_fill_rect(40, 34, 8, 1, rgb(54, 60, 80))
+  cw_fill_rect(16, 34, 8, 2, cw_rgb(26, 30, 44))
+  cw_fill_rect(40, 34, 8, 2, cw_rgb(26, 30, 44))
+  cw_fill_rect(16, 34, 8, 1, cw_rgb(54, 60, 80))
+  cw_fill_rect(40, 34, 8, 1, cw_rgb(54, 60, 80))
 
   # Rear glass
   i = 0
@@ -547,7 +516,7 @@ def draw_car(now)
   draw_flux(now)
 
   # Rear light housing
-  cw_fill_rect(13, 36, 38, 6, rgb(16, 18, 28))
+  cw_fill_rect(13, 36, 38, 6, cw_rgb(16, 18, 28))
   # Left cluster: red / amber / reverse
   cw_fill_rect(14, 37, 5, 4, tail_red)
   cw_fill_rect(14, 37, 5, 1, tail_hi)
@@ -572,9 +541,9 @@ def draw_car(now)
   # Lower valance + twin exhaust tips
   cw_fill_rect(18, 51, 28, 2, bumper_lo)
   cw_fill_rect(21, 51, 5, 2, bumper_hi)
-  cw_fill_rect(22, 52, 3, 1, rgb(10, 10, 16))
+  cw_fill_rect(22, 52, 3, 1, cw_rgb(10, 10, 16))
   cw_fill_rect(38, 51, 5, 2, bumper_hi)
-  cw_fill_rect(39, 52, 3, 1, rgb(10, 10, 16))
+  cw_fill_rect(39, 52, 3, 1, cw_rgb(10, 10, 16))
 end
 
 def draw_panel(hh, mm, ss)
@@ -603,10 +572,10 @@ def draw_panel(hh, mm, ss)
   # Ghost 88:88 segments + crisp 5x7 present time (blinking colon)
   var colon = ss % 2 == 0
   var ghost = "88 88"
-  var tstr = string.format("%02d %02d", hh, mm)
+  var tstr = cw_clock_text(" ")
   if colon
     ghost = "88:88"
-    tstr = string.format("%02d:%02d", hh, mm)
+    tstr = cw_clock_text()
   end
   cw_text(4, 10, ghost, ghost_c, 1)
   cw_text(4, 10, tstr, time_c, 1)
@@ -632,7 +601,7 @@ def draw_cable(now)
     px = 41 - int(u2 * 4.0)
     py = 19 + int(u2 * 3.0)
   end
-  cw_pixel(px, py, rgb(255, 248, 196))
+  cw_pixel(px, py, cw_rgb(255, 248, 196))
 end
 
 def update()

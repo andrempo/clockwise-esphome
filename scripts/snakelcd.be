@@ -47,9 +47,6 @@ var gen = 1
 var dir_idx = 1
 var food_idx = 0
 
-def rgb(r, g, b)
-  return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-end
 
 def rnd(maxv)
   rng = (rng * 1103515245 + 12345) & 0x7fffffff
@@ -344,9 +341,9 @@ def draw_banner(msg)
 end
 
 def setup()
-  LCD_BG = rgb(156, 188, 20)
-  DARK = rgb(10, 32, 12)
-  GRID = rgb(136, 168, 16)
+  LCD_BG = cw_rgb(156, 188, 20)
+  DARK = cw_rgb(10, 32, 12)
+  GRID = cw_rgb(136, 168, 16)
 
   rng = (cw_millis() & 0x7fffffff) | 1
   occ = []

@@ -110,6 +110,7 @@ def mock_berry_source(font: list[tuple[int, int, int, int, int]]) -> str:
     font_rows = ",\n".join("  [" + ", ".join(str(v) for v in glyph) + "]" for glyph in font)
     return f"""# Host mock of Clockwise's cw_* API (64x64 RGB565 framebuffer, millisecond clock).
 import string
+import math
 
 var mock_canvas = []
 var mock_now = 0
@@ -366,6 +367,183 @@ end
 
 def cw_weekday()
   return mock_weekday
+end
+
+def cw_rgb(r, g, b)
+  if r < 0
+    r = 0
+  elif r > 255
+    r = 255
+  end
+  if g < 0
+    g = 0
+  elif g > 255
+    g = 255
+  end
+  if b < 0
+    b = 0
+  elif b > 255
+    b = 255
+  end
+  return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
+end
+
+def cw_lerp_color(c1, c2, t)
+  if t == nil
+    t = 0.0
+  end
+  if t < 0.0
+    t = 0.0
+  elif t > 1.0
+    t = 1.0
+  end
+  var r1 = (c1 >> 11) & 0x1F
+  var g1 = (c1 >> 5) & 0x3F
+  var b1 = c1 & 0x1F
+  var r2 = (c2 >> 11) & 0x1F
+  var g2 = (c2 >> 5) & 0x3F
+  var b2 = c2 & 0x1F
+  var r = r1 + int((r2 - r1) * t)
+  var g = g1 + int((g2 - g1) * t)
+  var b = b1 + int((b2 - b1) * t)
+  return (r << 11) | (g << 5) | b
+end
+
+def cw_scale_color(c, f)
+  if f == nil
+    f = 1.0
+  end
+  if f < 0.0
+    f = 0.0
+  end
+  var r = int(((c >> 11) & 0x1F) * f)
+  var g = int(((c >> 5) & 0x3F) * f)
+  var b = int((c & 0x1F) * f)
+  if r < 0
+    r = 0
+  elif r > 31
+    r = 31
+  end
+  if g < 0
+    g = 0
+  elif g > 63
+    g = 63
+  end
+  if b < 0
+    b = 0
+  elif b > 31
+    b = 31
+  end
+  return (r << 11) | (g << 5) | b
+end
+
+def cw_hsv(h, s, v)
+  if h == nil
+    h = 0.0
+  end
+  if s == nil
+    s = 0.0
+  end
+  if v == nil
+    v = 0.0
+  end
+  h = h - math.floor(h / 360.0) * 360.0
+  if h < 0.0
+    h = h + 360.0
+  end
+  if s < 0.0
+    s = 0.0
+  elif s > 1.0
+    s = 1.0
+  end
+  if v < 0.0
+    v = 0.0
+  elif v > 1.0
+    v = 1.0
+  end
+  var c = v * s
+  var hp = h / 60.0
+  var t = hp - 2.0 * int(hp / 2.0)
+  var x = c * t
+  if t > 1.0
+    x = c * (2.0 - t)
+  end
+  var m = v - c
+  var r = 0.0
+  var g = 0.0
+  var b = 0.0
+  var sector = int(hp)
+  if sector == 0
+    r = c
+    g = x
+  elif sector == 1
+    r = x
+    g = c
+  elif sector == 2
+    g = c
+    b = x
+  elif sector == 3
+    g = x
+    b = c
+  elif sector == 4
+    r = x
+    b = c
+  else
+    r = c
+    b = x
+  end
+  return cw_rgb(int((r + m) * 255.0 + 0.5), int((g + m) * 255.0 + 0.5), int((b + m) * 255.0 + 0.5))
+end
+
+def cw_draw_rle(x, y, runs, color)
+  var i = 0
+  var n = size(runs)
+  if color == nil
+    while i + 4 < n
+      cw_fill_rect(x + runs[i], y + runs[i + 1], runs[i + 2], runs[i + 3], runs[i + 4])
+      i = i + 5
+    end
+  else
+    while i + 3 < n
+      cw_fill_rect(x + runs[i], y + runs[i + 1], runs[i + 2], runs[i + 3], color)
+      i = i + 4
+    end
+  end
+end
+
+def cw_text_centered(y, t, color, sc, bg)
+  if sc == nil || sc <= 0
+    sc = 1
+  end
+  var x = int((MOCK_W - cw_text_width(t, sc)) / 2)
+  cw_text(x, y, t, color, sc, bg)
+end
+
+def cw_clock_text(sep, with_seconds)
+  if sep == nil
+    sep = ":"
+  end
+  if with_seconds == nil
+    with_seconds = false
+  end
+  if with_seconds
+    return string.format("%02d%s%02d%s%02d", cw_hour(), sep, cw_minute(), sep, cw_second())
+  end
+  return string.format("%02d%s%02d", cw_hour(), sep, cw_minute())
+end
+
+def cw_ampm()
+  if mock_use_24h != 0
+    return ""
+  end
+  if cw_is_pm()
+    return "PM"
+  end
+  return "AM"
+end
+
+def cw_safe_height()
+  return MOCK_H - 10
 end
 
 def mock_dump()

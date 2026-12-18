@@ -9,6 +9,8 @@ ESP32 HUB75 64x64 LED matrix wall clock.
   design decisions (script VM, littlefs partition, PlatformIO deps, API).
 - [`docs/web-panel.md`](docs/web-panel.md) — standalone local HTTP control panel
   (endpoints, littlefs-backed UI, persistence, memory footprint).
+- [`docs/live-preview.md`](docs/live-preview.md) — live Berry-in-the-browser
+  preview on the GitHub Pages gallery (WASM runtime, files, when to rebuild).
 - [`docs/migrating-a-clockface.md`](docs/migrating-a-clockface.md) — how to
   create a new clockface as a Berry script (and migrate legacy C++ faces).
 
@@ -118,16 +120,27 @@ life such as birds, duck, shooting stars and rain).
 | `cw_fill_circle(x, y, r, color)` | Filled circle |
 | `cw_text(x, y, text, color, size [, bg])` | Text on built-in 5x7 font |
 | `cw_text_width(text, size)` | Pixel width of text |
+| `cw_text_centered(y, text, color, size [, bg])` | Text horizontally centred on the panel |
+| `cw_draw_rle(x, y, runs [, color])` | Draw rectangle-run sprites; with `color` runs are 4-int `[dx,dy,w,h]` blocks, without it 5-int `[dx,dy,w,h,color]` blocks |
 | `cw_width()`, `cw_height()` | Display size (64x64) |
+| `cw_safe_height()` | Height above the bottom notification strip (54 on 64x64); keep critical info at `y < cw_safe_height()` |
 | `cw_millis()` | Milliseconds since boot |
 | `cw_hour()`, `cw_minute()`, `cw_second()` | Current time; `cw_hour()` is the display hour (0..23 in 24h mode, 1..12 in 12h mode) |
 | `cw_hour24()` | Always-24h hour (0..23), for day/night or math |
 | `cw_is_24h()`, `cw_is_pm()` | Current format flag / whether the hour is PM |
+| `cw_clock_text([sep] [, with_seconds])` | Formatted current time (`"HH:MM"`, custom separator, optional seconds), honouring the 24h/12h setting |
+| `cw_ampm()` | `"AM"`/`"PM"` in 12h mode, empty string in 24h mode |
 | `cw_day()`, `cw_month()`, `cw_weekday()` | Current date |
 | `cw_random(max)` | Random integer in `[0, max)` |
 | `cw_log(text)` | Log line (visible in `esphome logs`) |
+| `cw_rgb(r, g, b)` | 8-bit RGB channels to RGB565 |
+| `cw_lerp_color(c1, c2, t)` | Blend two RGB565 colours (`t` clamped to `[0, 1]`) |
+| `cw_scale_color(c, f)` | Scale RGB565 brightness by `f` (channels saturate; `f > 1` brightens) |
+| `cw_hsv(h, s, v)` | HSV (hue 0..360 degrees, s/v 0..1) to RGB565 |
 
-Colors are RGB565: `((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)`.
+Colors are RGB565. Prefer the native helpers (`cw_rgb`, `cw_lerp_color`,
+`cw_scale_color`, `cw_hsv`, `cw_draw_rle`, `cw_text_centered`,
+`cw_clock_text`) over re-implementing the same helpers in each script.
 
 Performance note: the script runs in an interpreter on the ESP32, so draw
 with block primitives (`cw_fill_rect`, `cw_line`, `cw_text`) instead of
@@ -169,6 +182,24 @@ Preview of `scripts/house.be` (procedural landscape, daytime):
 
 ```bash
 uv run --with pillow python tools/preview_berry.py scripts/house.be --out docs/house-preview.gif
+```
+
+### Live preview on the docs site
+
+The GitHub Pages gallery (`docs/`) runs the unmodified Berry scripts in the
+browser: clicking a clockface fetches `scripts/<name>.be` from this repo's
+`main` branch on raw GitHub and executes it in a WebAssembly build of the same
+Berry VM, rendering the 64x64 RGB565 framebuffer to a canvas with the current
+local time. If the VM or fetch fails, the gallery falls back to the animated
+GIF. See [`docs/live-preview.md`](docs/live-preview.md) for the architecture
+and the checklist of when to update each file.
+
+Rebuild the browser runtime after changing `tools/berry_wasm/host.c` or a
+`cw_*` API/primitive/font (uses local `emcc`, or re-runs in the
+`emscripten/emsdk` Docker image):
+
+```bash
+bash tools/build_berry_wasm.sh   # -> docs/berry-runtime.js
 ```
 
 ### Uploading / switching scripts at runtime

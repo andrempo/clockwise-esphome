@@ -84,14 +84,6 @@ var MSGS = []
 var last_ms = 0
 var anim_ms = 0
 
-def draw_rle(x, y, data)
-  var i = 0
-  var n = size(data)
-  while i < n
-    cw_fill_rect(x + data[i], y + data[i + 1], data[i + 2], data[i + 3], data[i + 4])
-    i = i + 5
-  end
-end
 
 def draw_battle_bg()
   cw_clear(SCENE_BG)
@@ -203,12 +195,12 @@ def draw_enemy(t, bob)
   if t >= 1600 && t < 1960
     var frame = int((t - 1600) / 70) % 2
     if frame == 0
-      draw_rle(ex - 1, ey, ENEMY_FLASH_RLE)
+      cw_draw_rle(ex - 1, ey, ENEMY_FLASH_RLE)
     else
-      draw_rle(ex + 1, ey, ENEMY_RLE)
+      cw_draw_rle(ex + 1, ey, ENEMY_RLE)
     end
   else
-    draw_rle(ex, ey, ENEMY_RLE)
+    cw_draw_rle(ex, ey, ENEMY_RLE)
   end
 end
 
@@ -231,12 +223,12 @@ def draw_player(t, bob)
   if t >= 3600 && t < 3960
     var frame = int((t - 3600) / 70) % 2
     if frame == 0
-      draw_rle(px - 1, py, PLAYER_FLASH_RLE)
+      cw_draw_rle(px - 1, py, PLAYER_FLASH_RLE)
     else
-      draw_rle(px + 1, py, PLAYER_RLE)
+      cw_draw_rle(px + 1, py, PLAYER_RLE)
     end
   else
-    draw_rle(px, py, PLAYER_RLE)
+    cw_draw_rle(px, py, PLAYER_RLE)
   end
 end
 

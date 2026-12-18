@@ -159,37 +159,11 @@ var puffer_dir = -1
 var crab_x = 18.0
 var crab_dir = 1
 
-def lerp_color(c1, c2, t)
-  if t < 0.0
-    t = 0.0
-  end
-  if t > 1.0
-    t = 1.0
-  end
-  var r1 = (c1 >> 11) & 0x1F
-  var g1 = (c1 >> 5) & 0x3F
-  var b1 = c1 & 0x1F
-  var r2 = (c2 >> 11) & 0x1F
-  var g2 = (c2 >> 5) & 0x3F
-  var b2 = c2 & 0x1F
-  var r = r1 + int((r2 - r1) * t)
-  var g = g1 + int((g2 - g1) * t)
-  var b = b1 + int((b2 - b1) * t)
-  return (r << 11) | (g << 5) | b
-end
 
-def draw_rle(x, y, data)
-  var i = 0
-  var n = size(data)
-  while i < n
-    cw_fill_rect(x + data[i], y + data[i + 1], data[i + 2], data[i + 3], data[i + 4])
-    i = i + 5
-  end
-end
 
 def draw_rle_opt(x, y, data, w, flip)
   if !flip
-    draw_rle(x, y, data)
+    cw_draw_rle(x, y, data)
     return
   end
   var i = 0
@@ -211,7 +185,7 @@ def setup()
     if t > 1.0
       t = 1.0
     end
-    water_rows.push(lerp_color(WATER_TOP, WATER_BOT, t))
+    water_rows.push(cw_lerp_color(WATER_TOP, WATER_BOT, t))
     y = y + 1
   end
 
@@ -219,7 +193,7 @@ def setup()
   ray_cols = []
   y = 0
   while y < 64
-    ray_cols.push(lerp_color(water_rows[y], RAY_TINT, 0.30))
+    ray_cols.push(cw_lerp_color(water_rows[y], RAY_TINT, 0.30))
     y = y + 1
   end
   ray_runs = []
@@ -338,7 +312,7 @@ def draw_sign()
 end
 
 def draw_clock()
-  cw_text(4, 3, string.format("%02d:%02d", cw_hour(), cw_minute()), TEXT_COL, 1, PANEL)
+  cw_text(4, 3, cw_clock_text(), TEXT_COL, 1, PANEL)
 end
 
 def draw_fishes(now, t_s)
@@ -391,8 +365,8 @@ def draw_sand()
     cw_fill_rect(r[0], r[1], r[2], 1, r[3])
     i = i + 1
   end
-  draw_rle(0, 0, PEBBLE_RLE)
-  draw_rle(26, 52, STAR_RLE)
+  cw_draw_rle(0, 0, PEBBLE_RLE)
+  cw_draw_rle(26, 52, STAR_RLE)
 end
 
 def draw_plants(now, t_s)
@@ -440,9 +414,9 @@ def draw_crab(now)
   var cy = sand_y[idx] - 7
   var fr = int(now / 200) % 2
   if fr == 0
-    draw_rle(cx, cy, CRAB_A_RLE)
+    cw_draw_rle(cx, cy, CRAB_A_RLE)
   else
-    draw_rle(cx, cy, CRAB_B_RLE)
+    cw_draw_rle(cx, cy, CRAB_B_RLE)
   end
 end
 

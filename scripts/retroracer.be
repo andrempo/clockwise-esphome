@@ -38,27 +38,7 @@ var STAR_Y = [
   20, 24, 21, 23, 25
 ]
 
-def rgb(r, g, b)
-  return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-end
 
-def lerp_color(c1, c2, t)
-  if t < 0.0
-    t = 0.0
-  elif t > 1.0
-    t = 1.0
-  end
-  var r1 = (c1 >> 11) & 0x1F
-  var g1 = (c1 >> 5) & 0x3F
-  var b1 = c1 & 0x1F
-  var r2 = (c2 >> 11) & 0x1F
-  var g2 = (c2 >> 5) & 0x3F
-  var b2 = c2 & 0x1F
-  var r = r1 + int((r2 - r1) * t)
-  var g = g1 + int((g2 - g1) * t)
-  var b = b1 + int((b2 - b1) * t)
-  return (r << 11) | (g << 5) | b
-end
 
 def setup()
   last_ms = cw_millis()
@@ -67,29 +47,29 @@ def setup()
 
   # Keyframes: [hour, sky_top, sky_bottom, grass_a, grass_b, mountain,
   #             road_a, road_b, daylight 0..1]
-  var night_top = rgb(4, 6, 24)
-  var night_bot = rgb(14, 18, 52)
-  var night_ga = rgb(10, 30, 22)
-  var night_gb = rgb(7, 22, 17)
-  var night_mt = rgb(20, 24, 50)
-  var night_ra = rgb(40, 42, 56)
-  var night_rb = rgb(32, 34, 46)
+  var night_top = cw_rgb(4, 6, 24)
+  var night_bot = cw_rgb(14, 18, 52)
+  var night_ga = cw_rgb(10, 30, 22)
+  var night_gb = cw_rgb(7, 22, 17)
+  var night_mt = cw_rgb(20, 24, 50)
+  var night_ra = cw_rgb(40, 42, 56)
+  var night_rb = cw_rgb(32, 34, 46)
 
-  var day_top = rgb(34, 116, 222)
-  var day_bot = rgb(148, 204, 252)
-  var day_ga = rgb(52, 132, 64)
-  var day_gb = rgb(42, 112, 54)
-  var day_mt = rgb(104, 128, 168)
-  var day_ra = rgb(92, 94, 106)
-  var day_rb = rgb(80, 82, 94)
+  var day_top = cw_rgb(34, 116, 222)
+  var day_bot = cw_rgb(148, 204, 252)
+  var day_ga = cw_rgb(52, 132, 64)
+  var day_gb = cw_rgb(42, 112, 54)
+  var day_mt = cw_rgb(104, 128, 168)
+  var day_ra = cw_rgb(92, 94, 106)
+  var day_rb = cw_rgb(80, 82, 94)
 
-  var dusk_top = rgb(58, 38, 106)
-  var dusk_bot = rgb(240, 126, 66)
-  var dusk_ga = rgb(34, 62, 38)
-  var dusk_gb = rgb(27, 50, 31)
-  var dusk_mt = rgb(76, 56, 96)
-  var dusk_ra = rgb(86, 72, 82)
-  var dusk_rb = rgb(74, 60, 70)
+  var dusk_top = cw_rgb(58, 38, 106)
+  var dusk_bot = cw_rgb(240, 126, 66)
+  var dusk_ga = cw_rgb(34, 62, 38)
+  var dusk_gb = cw_rgb(27, 50, 31)
+  var dusk_mt = cw_rgb(76, 56, 96)
+  var dusk_ra = cw_rgb(86, 72, 82)
+  var dusk_rb = cw_rgb(74, 60, 70)
 
   palette = [
     [0.0,  night_top, night_bot, night_ga, night_gb, night_mt, night_ra, night_rb, 0.0],
@@ -143,7 +123,7 @@ def get_palette(hours)
   var out = []
   var k = 1
   while k <= 7
-    out.push(lerp_color(a[k], b[k], t))
+    out.push(cw_lerp_color(a[k], b[k], t))
     k = k + 1
   end
   var d = a[8] + (b[8] - a[8]) * t
@@ -165,7 +145,7 @@ def draw_sky_and_mountains(pal, hours, now, curve)
   # Sky gradient rows 11..29
   var y = SKY_TOP
   while y < HORIZON
-    cw_fill_rect(0, y, 64, 1, lerp_color(sky_top, sky_bot, (y - SKY_TOP) / real(18)))
+    cw_fill_rect(0, y, 64, 1, cw_lerp_color(sky_top, sky_bot, (y - SKY_TOP) / real(18)))
     y = y + 1
   end
 
@@ -175,9 +155,9 @@ def draw_sky_and_mountains(pal, hours, now, curve)
     var ns = size(STAR_X)
     while i < ns
       if ((now / 260) + i * 29) % 7 != 0
-        var scol = rgb(236, 240, 255)
+        var scol = cw_rgb(236, 240, 255)
         if i % 4 == 0
-          scol = rgb(180, 198, 255)
+          scol = cw_rgb(180, 198, 255)
         end
         cw_pixel(STAR_X[i], STAR_Y[i], scol)
       end
@@ -190,9 +170,9 @@ def draw_sky_and_mountains(pal, hours, now, curve)
     var frac = (hours - 5.5) / 13.0
     var sx = 7 + int(frac * 50.0)
     var sy = 29 - int(math.sin(frac * PI) * 11.0)
-    cw_fill_circle(sx, sy, 2, rgb(255, 224, 104))
-    cw_pixel(sx, sy - 1, rgb(255, 248, 196))
-    cw_pixel(sx - 1, sy, rgb(255, 240, 160))
+    cw_fill_circle(sx, sy, 2, cw_rgb(255, 224, 104))
+    cw_pixel(sx, sy - 1, cw_rgb(255, 248, 196))
+    cw_pixel(sx - 1, sy, cw_rgb(255, 240, 160))
   else
     var nh = hours - 18.0
     if hours < 18.0
@@ -206,14 +186,14 @@ def draw_sky_and_mountains(pal, hours, now, curve)
     end
     var mx = 7 + int(frac * 50.0)
     var my = 29 - int(math.sin(frac * PI) * 11.0)
-    cw_fill_circle(mx, my, 2, rgb(214, 224, 252))
-    cw_pixel(mx - 1, my - 1, rgb(168, 182, 222))
-    cw_pixel(mx + 1, my, rgb(168, 182, 222))
+    cw_fill_circle(mx, my, 2, cw_rgb(214, 224, 252))
+    cw_pixel(mx - 1, my - 1, cw_rgb(168, 182, 222))
+    cw_pixel(mx + 1, my, cw_rgb(168, 182, 222))
   end
 
   # Drifting clouds
-  var cloud_c = lerp_color(rgb(46, 54, 86), rgb(246, 250, 255), daylight)
-  var cloud_d = lerp_color(rgb(30, 36, 64), rgb(196, 216, 244), daylight)
+  var cloud_c = cw_lerp_color(cw_rgb(46, 54, 86), cw_rgb(246, 250, 255), daylight)
+  var cloud_d = cw_lerp_color(cw_rgb(30, 36, 64), cw_rgb(196, 216, 244), daylight)
   var c1 = int((now / 140.0)) % 88 - 10
   cw_fill_rect(c1, 17, 9, 2, cloud_c)
   cw_fill_rect(c1 + 2, 16, 5, 1, cloud_c)
@@ -224,8 +204,8 @@ def draw_sky_and_mountains(pal, hours, now, curve)
   cw_fill_rect(c2 + 1, 24, 5, 1, cloud_d)
 
   # Mountain range, shifted by the bend for parallax.
-  var snow_c = lerp_color(rgb(132, 148, 190), rgb(248, 252, 255), daylight)
-  var shade_c = lerp_color(rgb(12, 16, 38), rgb(72, 92, 132), daylight)
+  var snow_c = cw_lerp_color(cw_rgb(132, 148, 190), cw_rgb(248, 252, 255), daylight)
+  var shade_c = cw_lerp_color(cw_rgb(12, 16, 38), cw_rgb(72, 92, 132), daylight)
   var shift = int(curve * 11.0)
   var x = 0
   while x < 64
@@ -282,15 +262,15 @@ def draw_roadside(x, y, h, t, kind, tree_c, tree_hi, trunk_c)
     # Red/white marker pole with a tiny top flag.
     var r = 0
     while r < h
-      var col = rgb(224, 224, 228)
+      var col = cw_rgb(224, 224, 228)
       if r % 2 == 0
-        col = rgb(224, 48, 40)
+        col = cw_rgb(224, 48, 40)
       end
       cw_fill_rect(x, y - h + r, 1, 1, col)
       r = r + 1
     end
-    cw_fill_rect(x, y - h - 1, 3, 1, rgb(248, 200, 48))
-    cw_fill_rect(x + 2, y - h, 1, 1, rgb(248, 200, 48))
+    cw_fill_rect(x, y - h - 1, 3, 1, cw_rgb(248, 200, 48))
+    cw_fill_rect(x + 2, y - h, 1, 1, cw_rgb(248, 200, 48))
   end
 end
 
@@ -301,13 +281,13 @@ def draw_road_and_ground(pal, curve, now)
   var road_b = pal[6]
   var daylight = pal[7]
 
-  var tree_c = lerp_color(rgb(10, 42, 26), rgb(26, 118, 52), daylight)
-  var tree_hi = lerp_color(rgb(18, 62, 36), rgb(62, 166, 74), daylight)
-  var trunk_c = lerp_color(rgb(28, 20, 18), rgb(98, 64, 40), daylight)
-  var line_c = lerp_color(rgb(196, 200, 214), rgb(250, 250, 250), daylight)
-  var dash_c = lerp_color(rgb(188, 180, 112), rgb(250, 232, 132), daylight)
-  var rumble_r = lerp_color(rgb(150, 32, 34), rgb(226, 44, 40), daylight)
-  var rumble_w = lerp_color(rgb(182, 188, 200), rgb(246, 246, 250), daylight)
+  var tree_c = cw_lerp_color(cw_rgb(10, 42, 26), cw_rgb(26, 118, 52), daylight)
+  var tree_hi = cw_lerp_color(cw_rgb(18, 62, 36), cw_rgb(62, 166, 74), daylight)
+  var trunk_c = cw_lerp_color(cw_rgb(28, 20, 18), cw_rgb(98, 64, 40), daylight)
+  var line_c = cw_lerp_color(cw_rgb(196, 200, 214), cw_rgb(250, 250, 250), daylight)
+  var dash_c = cw_lerp_color(cw_rgb(188, 180, 112), cw_rgb(250, 232, 132), daylight)
+  var rumble_r = cw_lerp_color(cw_rgb(150, 32, 34), cw_rgb(226, 44, 40), daylight)
+  var rumble_w = cw_lerp_color(cw_rgb(182, 188, 200), cw_rgb(246, 246, 250), daylight)
 
   # Ground rows with scrolling mowing stripes.
   var y = HORIZON
@@ -404,18 +384,18 @@ def draw_road_and_ground(pal, curve, now)
 end
 
 def draw_car(cx, top, brake_on)
-  var body = rgb(204, 28, 34)
-  var hi = rgb(246, 76, 62)
-  var lo = rgb(124, 16, 24)
-  var glass = rgb(44, 76, 118)
-  var glass_hi = rgb(104, 148, 192)
-  var tire = rgb(12, 12, 16)
-  var rim = rgb(90, 94, 108)
-  var bumper = rgb(44, 44, 56)
-  var bumper_hi = rgb(78, 78, 94)
-  var plate = rgb(236, 228, 190)
-  var tail_off = rgb(255, 104, 76)
-  var tail_on = rgb(255, 214, 110)
+  var body = cw_rgb(204, 28, 34)
+  var hi = cw_rgb(246, 76, 62)
+  var lo = cw_rgb(124, 16, 24)
+  var glass = cw_rgb(44, 76, 118)
+  var glass_hi = cw_rgb(104, 148, 192)
+  var tire = cw_rgb(12, 12, 16)
+  var rim = cw_rgb(90, 94, 108)
+  var bumper = cw_rgb(44, 44, 56)
+  var bumper_hi = cw_rgb(78, 78, 94)
+  var plate = cw_rgb(236, 228, 190)
+  var tail_off = cw_rgb(255, 104, 76)
+  var tail_on = cw_rgb(255, 214, 110)
   var tail = tail_off
   if brake_on
     tail = tail_on
@@ -450,20 +430,20 @@ def draw_car(cx, top, brake_on)
   cw_fill_rect(cx + 5, top + 5, 4, 1, tail)
   cw_fill_rect(cx - 8, top + 6, 4, 1, lo)
   cw_fill_rect(cx + 5, top + 6, 4, 1, lo)
-  cw_pixel(cx, top + 5, rgb(214, 214, 226))
+  cw_pixel(cx, top + 5, cw_rgb(214, 214, 226))
 
   # Rear bumper with license plate on top
   cw_fill_rect(cx - 8, top + 7, 17, 2, bumper)
   cw_fill_rect(cx - 8, top + 7, 17, 1, bumper_hi)
   cw_fill_rect(cx - 2, top + 7, 5, 2, plate)
-  cw_pixel(cx - 1, top + 8, rgb(120, 112, 104))
-  cw_pixel(cx + 1, top + 8, rgb(120, 112, 104))
+  cw_pixel(cx - 1, top + 8, cw_rgb(120, 112, 104))
+  cw_pixel(cx + 1, top + 8, cw_rgb(120, 112, 104))
 
   # Lower valance and underbody shadow
   cw_fill_rect(cx - 7, top + 9, 15, 1, lo)
   cw_pixel(cx - 4, top + 9, tire)
   cw_pixel(cx + 4, top + 9, tire)
-  cw_fill_rect(cx - 8, top + 10, 17, 1, rgb(22, 22, 30))
+  cw_fill_rect(cx - 8, top + 10, 17, 1, cw_rgb(22, 22, 30))
 end
 
 def draw_hud(now)
@@ -472,15 +452,15 @@ def draw_hud(now)
   var mm = cw_minute()
 
   # Top arcade HUD bar
-  var bar = rgb(10, 10, 24)
-  var bar_hi = rgb(28, 30, 58)
-  var yellow = rgb(255, 216, 64)
-  var red = rgb(224, 44, 36)
+  var bar = cw_rgb(10, 10, 24)
+  var bar_hi = cw_rgb(28, 30, 58)
+  var yellow = cw_rgb(255, 216, 64)
+  var red = cw_rgb(224, 44, 36)
 
   cw_fill_rect(0, 0, 64, HUD_H, bar)
   cw_fill_rect(0, 1, 64, 1, bar_hi)
   cw_fill_rect(0, HUD_H - 2, 64, 1, red)
-  cw_fill_rect(0, HUD_H - 1, 64, 1, rgb(8, 8, 16))
+  cw_fill_rect(0, HUD_H - 1, 64, 1, cw_rgb(8, 8, 16))
   # Corner accents in classic red/yellow
   cw_pixel(1, 0, yellow)
   cw_pixel(62, 0, yellow)
@@ -488,27 +468,27 @@ def draw_hud(now)
   cw_pixel(62, HUD_H - 3, yellow)
 
   # Compact HH:MM at 1x scale (30 px wide), centered; colon blinks each second.
-  var text = string.format("%02d %02d", hh, mm)
+  var text = cw_clock_text(" ")
   if ss % 2 == 0
-    text = string.format("%02d:%02d", hh, mm)
+    text = cw_clock_text()
   end
-  cw_text(18, 3, text, rgb(80, 54, 8), 1, bar)
+  cw_text(18, 3, text, cw_rgb(80, 54, 8), 1, bar)
   cw_text(17, 2, text, yellow, 1, bar)
 end
 
 def draw_dashboard(now)
   var t_sec = now / 1000.0
   var speed = int(210 + speed_factor * 80)
-  var bg = rgb(18, 18, 28)
-  var hi = rgb(64, 66, 84)
-  var dim = rgb(40, 42, 56)
+  var bg = cw_rgb(18, 18, 28)
+  var hi = cw_rgb(64, 66, 84)
+  var dim = cw_rgb(40, 42, 56)
 
   cw_fill_rect(0, DASH_TOP, 64, 64 - DASH_TOP, bg)
   cw_fill_rect(0, DASH_TOP, 64, 1, hi)
-  cw_fill_rect(0, DASH_TOP + 1, 64, 1, rgb(10, 10, 18))
+  cw_fill_rect(0, DASH_TOP + 1, 64, 1, cw_rgb(10, 10, 18))
 
   # Speed number (3 digits on the 1x font) at left
-  cw_text(2, 57, string.format("%03d", speed), rgb(250, 226, 110), 1)
+  cw_text(2, 57, string.format("%03d", speed), cw_rgb(250, 226, 110), 1)
 
   # Speed bar: 10 blocks to the right of the digits
   var blocks = int((speed - 240) / 6)
@@ -523,11 +503,11 @@ def draw_dashboard(now)
     var col = dim
     if i < blocks
       if i < 4
-        col = rgb(48, 208, 88)
+        col = cw_rgb(48, 208, 88)
       elif i < 7
-        col = rgb(248, 208, 48)
+        col = cw_rgb(248, 208, 48)
       else
-        col = rgb(240, 56, 40)
+        col = cw_rgb(240, 56, 40)
       end
     end
     cw_fill_rect(bx, 58, 3, 3, col)
@@ -541,9 +521,9 @@ def draw_dashboard(now)
     var nx = 2 + ni * 3
     var ncol = dim
     if ni <= sweep
-      ncol = rgb(48, 144, 255)
+      ncol = cw_rgb(48, 144, 255)
       if ni <= sweep - 16
-        ncol = rgb(168, 226, 255)
+        ncol = cw_rgb(168, 226, 255)
       end
     end
     cw_fill_rect(nx, 62, 2, 1, ncol)

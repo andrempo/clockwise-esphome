@@ -2,6 +2,7 @@
   "use strict";
 
   const REPO = "https://github.com/andrempo/clockwise-esphome";
+  const RAW_SCRIPTS = "https://raw.githubusercontent.com/andrempo/clockwise-esphome/main/scripts/";
 
   const FACES = [
     {
@@ -323,6 +324,39 @@
       desc: "A monochrome green-grey handheld LCD screen with signal bars, battery icon and tiny status-bar time, where a self-playing snake eats, grows and levels up.",
       tags: ["Retro", "Handheld"],
     },
+    {
+      id: "life",
+      name: "Life",
+      category: "ambient",
+      categoryLabel: "Ambient",
+      accent: "#7df9ff",
+      gif: "life-preview.gif",
+      script: "life.be",
+      desc: "A living Conway's Game of Life grid rendered as glowing 2×2 cells, with age-fading colors, classic pattern re-seeding and a large HH:MM panel over the evolving colony.",
+      tags: ["Procedural", "Cellular"],
+    },
+    {
+      id: "coral",
+      name: "Coral",
+      category: "ambient",
+      categoryLabel: "Ambient",
+      accent: "#ff6a5a",
+      gif: "coral-preview.gif",
+      script: "coral.be",
+      desc: "A Gray-Scott reaction-diffusion reef blooms in 2×2 blocks as slowly drifting feed and kill rates shift it between coral, maze and bubble patterns beneath a compact HH:MM patch.",
+      tags: ["Procedural", "Reaction-diffusion"],
+    },
+    {
+      id: "wind",
+      name: "Wind",
+      category: "ambient",
+      categoryLabel: "Ambient",
+      accent: "#b06cff",
+      gif: "wind-preview.gif",
+      script: "wind.be",
+      desc: "A curl-flow particle field sails 150 particles through shifting swirls, leaving fading 2×2 neon trails behind a crisp top-center HH:MM card.",
+      tags: ["Procedural", "Particles"],
+    },
   ];
 
   const CATEGORIES = [
@@ -533,6 +567,169 @@
   const lbPrev = document.getElementById("lb-prev");
   const lbNext = document.getElementById("lb-next");
   const lbClose = lightbox ? lightbox.querySelector(".lb-close") : null;
+  const lbCanvas = document.getElementById("lb-canvas");
+  const lbLiveBadge = document.getElementById("lb-live-badge");
+  const lbLiveLabel = document.getElementById("lb-live-label");
+
+  /* ---------------- Live Berry preview ---------------- */
+
+  const LIVE_FRAME_MS = 33;
+  const liveRgb5 = new Uint8Array(32);
+  const liveRgb6 = new Uint8Array(64);
+  for (let i = 0; i < 32; i++) liveRgb5[i] = Math.floor((i * 255) / 31);
+  for (let i = 0; i < 64; i++) liveRgb6[i] = Math.floor((i * 255) / 63);
+
+  let berryRuntimePromise = null;
+  const scriptCache = new Map();
+
+  let liveToken = 0;
+  let liveRaf = 0;
+
+  function getBerryRuntime() {
+    if (!berryRuntimePromise) {
+      berryRuntimePromise = import("./berry-runtime.js")
+        .then((mod) => mod.default())
+        .catch((err) => {
+          berryRuntimePromise = null;
+          throw err;
+        });
+    }
+    return berryRuntimePromise;
+  }
+
+  function getFaceScript(face) {
+    if (!scriptCache.has(face.script)) {
+      const request = fetch(`${RAW_SCRIPTS}${encodeURIComponent(face.script)}`)
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${face.script}`);
+          return res.text();
+        })
+        .catch((err) => {
+          scriptCache.delete(face.script);
+          throw err;
+        });
+      scriptCache.set(face.script, request);
+    }
+    return scriptCache.get(face.script);
+  }
+
+  function setLiveBadge(state, label) {
+    if (!lbLiveBadge) return;
+    lbLiveBadge.hidden = false;
+    lbLiveBadge.classList.toggle("is-live", state === "live");
+    if (lbLiveLabel) lbLiveLabel.textContent = label;
+  }
+
+  function stopLivePreview() {
+    liveToken += 1;
+    if (liveRaf) {
+      cancelAnimationFrame(liveRaf);
+      liveRaf = 0;
+    }
+  }
+
+  function applyLiveTime(runtime, nowMs) {
+    const now = new Date();
+    runtime.ccall(
+      "cw_set_time",
+      null,
+      ["number", "number", "number", "number", "number", "number", "number", "number"],
+      [
+        now.getHours(),
+        now.getMinutes(),
+        now.getSeconds(),
+        now.getDate(),
+        now.getMonth() + 1,
+        now.getDay(),
+        1,
+        nowMs,
+      ]
+    );
+  }
+
+  function drawFramebuffer(runtime, pointer, ctx, image) {
+    const fb = new Uint16Array(runtime.HEAPU16.buffer, pointer, 64 * 64);
+    const data = image.data;
+    let out = 0;
+    for (let i = 0; i < 4096; i++) {
+      const c = fb[i];
+      data[out++] = liveRgb5[(c >> 11) & 0x1f];
+      data[out++] = liveRgb6[(c >> 5) & 0x3f];
+      data[out++] = liveRgb5[c & 0x1f];
+      data[out++] = 255;
+    }
+    ctx.putImageData(image, 0, 0);
+  }
+
+  function showLiveFallback(token, error) {
+    if (token !== liveToken) return;
+    console.warn("Live preview unavailable, showing GIF fallback:", error);
+    stopLivePreview();
+    if (lbCanvas) lbCanvas.hidden = true;
+    if (lbLiveBadge) lbLiveBadge.hidden = true;
+  }
+
+  function startLivePreview(face) {
+    stopLivePreview();
+    const token = liveToken;
+    const canvas = lbCanvas;
+    if (!canvas) return;
+
+    canvas.hidden = true;
+    setLiveBadge("loading", "Loading live preview");
+
+    (async () => {
+      try {
+        const [runtime, source] = await Promise.all([getBerryRuntime(), getFaceScript(face)]);
+        if (token !== liveToken) return;
+
+        const ctx = canvas.getContext("2d", { alpha: false });
+        if (!ctx) throw new Error("2D canvas unavailable");
+
+        applyLiveTime(runtime, performance.now());
+        const loadError = runtime.ccall("cw_load", "number", ["string"], [source]);
+        if (loadError !== 0) {
+          throw new Error(runtime.ccall("cw_error", "string", [], []) || "script failed to load");
+        }
+
+        const pointer = runtime._cw_fb();
+        const image = ctx.createImageData(64, 64);
+        canvas.setAttribute("aria-label", `${face.name} live Berry preview`);
+
+        const draw = () => {
+          if (token !== liveToken) return;
+          applyLiveTime(runtime, performance.now());
+          const updateError = runtime.ccall("cw_update", "number", [], []);
+          if (updateError !== 0) {
+            showLiveFallback(
+              token,
+              runtime.ccall("cw_error", "string", [], []) || "script update failed"
+            );
+            return;
+          }
+          drawFramebuffer(runtime, pointer, ctx, image);
+        };
+
+        draw();
+        if (token !== liveToken) return;
+
+        canvas.hidden = false;
+        setLiveBadge("live", "Live Berry VM");
+
+        let lastDraw = performance.now();
+        const tick = (now) => {
+          if (token !== liveToken) return;
+          liveRaf = requestAnimationFrame(tick);
+          if (now - lastDraw < LIVE_FRAME_MS) return;
+          lastDraw = now;
+          draw();
+        };
+        liveRaf = requestAnimationFrame(tick);
+      } catch (err) {
+        showLiveFallback(token, err);
+      }
+    })();
+  }
 
   let lbIndex = 0;
   let lastFocused = null;
@@ -564,6 +761,7 @@
       lbSource.setAttribute("download", current.gif);
     }
     if (lbCounter) lbCounter.textContent = `${pad(lbIndex + 1)} / ${pad(FACES.length)}`;
+    startLivePreview(current);
   }
 
   function openLightbox(id) {
@@ -578,6 +776,9 @@
 
   function closeLightbox() {
     if (!lightbox || lightbox.hidden) return;
+    stopLivePreview();
+    if (lbCanvas) lbCanvas.hidden = true;
+    if (lbLiveBadge) lbLiveBadge.hidden = true;
     lightbox.hidden = true;
     document.body.classList.remove("no-scroll");
     if (lastFocused && typeof lastFocused.focus === "function") {

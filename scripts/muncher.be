@@ -1285,22 +1285,14 @@ def game_tick(now)
 end
 
 # --- Rendering --------------------------------------------------------------
-def draw_rle(x, y, data, color)
-  var i = 0
-  var n = size(data)
-  while i < n
-    cw_fill_rect(x + data[i], y + data[i + 1], data[i + 2], data[i + 3], color)
-    i = i + 4
-  end
-end
 
 def draw_clock(now)
   var hh = cw_hour()
   var mm = cw_minute()
-  draw_rle(15, 22, digit_rle[int(hh / 10)], C_CLOCK)
-  draw_rle(23, 22, digit_rle[hh % 10], C_CLOCK)
-  draw_rle(35, 22, digit_rle[int(mm / 10)], C_CLOCK)
-  draw_rle(43, 22, digit_rle[mm % 10], C_CLOCK)
+  cw_draw_rle(15, 22, digit_rle[int(hh / 10)], C_CLOCK)
+  cw_draw_rle(23, 22, digit_rle[hh % 10], C_CLOCK)
+  cw_draw_rle(35, 22, digit_rle[int(mm / 10)], C_CLOCK)
+  cw_draw_rle(43, 22, digit_rle[mm % 10], C_CLOCK)
 
   if (cw_second() % 2) == 0
     cw_fill_rect(31, 24, 2, 2, C_CLOCK)
@@ -1322,7 +1314,7 @@ def draw_pacman()
   if pac_state == STATE_INVENCIBLE && (pac_iter % 2) == 0
     color = C_GHOST_WHITE
   end
-  draw_rle(pac_x, pac_y, pac_spr[pac_dir * 2 + pac_frame], color)
+  cw_draw_rle(pac_x, pac_y, pac_spr[pac_dir * 2 + pac_frame], color)
 end
 
 def draw_ghost(gi, now)
@@ -1350,7 +1342,7 @@ def draw_ghost(gi, now)
     end
   end
 
-  draw_rle(gh_x[gi], gh_y[gi], GHOST_BODY_RLE[gh_frame[gi]], body)
+  cw_draw_rle(gh_x[gi], gh_y[gi], GHOST_BODY_RLE[gh_frame[gi]], body)
   var eyes = GHOST_EYES_DIR[gh_dir[gi]]
   if frightened
     eyes = GHOST_EYES_DEFAULT

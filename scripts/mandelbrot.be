@@ -55,9 +55,6 @@ var pending_scale = 0.0
 var cur_minute = 0
 var last_ms = 0
 
-def rgb(r, g, b)
-  return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-end
 
 def build_palette()
   var out = []
@@ -79,7 +76,7 @@ def build_palette()
     var r = int(p0[1] + (p1[1] - p0[1]) * f + 0.5)
     var g = int(p0[2] + (p1[2] - p0[2]) * f + 0.5)
     var b = int(p0[3] + (p1[3] - p0[3]) * f + 0.5)
-    out.push(rgb(r, g, b))
+    out.push(cw_rgb(r, g, b))
     i = i + 1
   end
   return out
@@ -150,9 +147,9 @@ end
 def setup()
   pal = build_palette()
   zoom_scales = build_zoom_scales()
-  interior_color = rgb(4, 8, 24)
-  clock_bg = rgb(3, 7, 18)
-  clock_color = rgb(238, 224, 178)
+  interior_color = cw_rgb(4, 8, 24)
+  clock_bg = cw_rgb(3, 7, 18)
+  clock_color = cw_rgb(238, 224, 178)
 
   map_idx = []
   next_map = []
@@ -184,7 +181,7 @@ def draw_clock(now)
   if (now % 1000) >= 500
     colon = " "
   end
-  var text = string.format("%02d%s%02d", cw_hour(), colon, cw_minute())
+  var text = cw_clock_text(colon)
   cw_text(2, 3, text, clock_color, 1)
 end
 

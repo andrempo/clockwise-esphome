@@ -85,9 +85,6 @@ var input_acc = 0.0
 var reset_acc = 0.0
 var rng = 1
 
-def rgb(r, g, b)
-  return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-end
 
 def rnd(maxv)
   rng = (rng * 1103515245 + 12345) & 0x7fffffff
@@ -498,7 +495,7 @@ def draw_board()
   elif state == 2 && reset_row >= 0
     var x = 0
     while x < BW
-      cw_fill_rect(x * PITCH, reset_row * PITCH, 3, 3, rgb(205, 232, 255))
+      cw_fill_rect(x * PITCH, reset_row * PITCH, 3, 3, cw_rgb(205, 232, 255))
       x = x + 1
     end
   end
@@ -585,51 +582,51 @@ end
 def setup()
   rng = (cw_millis() & 0x7fffffff) | 1
 
-  BOARD_BG = rgb(4, 6, 16)
-  SIDE_BG = rgb(2, 3, 8)
-  SEP_COL = rgb(24, 34, 64)
-  FRAME_COL = rgb(42, 66, 118)
-  BOX_BG = rgb(5, 7, 16)
-  CLOCK_COL = rgb(190, 235, 255)
-  COLON_COL = rgb(255, 190, 50)
-  SCORE_COL = rgb(255, 200, 60)
+  BOARD_BG = cw_rgb(4, 6, 16)
+  SIDE_BG = cw_rgb(2, 3, 8)
+  SEP_COL = cw_rgb(24, 34, 64)
+  FRAME_COL = cw_rgb(42, 66, 118)
+  BOX_BG = cw_rgb(5, 7, 16)
+  CLOCK_COL = cw_rgb(190, 235, 255)
+  COLON_COL = cw_rgb(255, 190, 50)
+  SCORE_COL = cw_rgb(255, 200, 60)
 
   pal_base = []
   pal_hi = []
   pal_lo = []
   pal_dim = []
   # I, O, T, S, Z, J, L
-  pal_base.push(rgb(0, 220, 235))
-  pal_base.push(rgb(245, 210, 0))
-  pal_base.push(rgb(165, 55, 240))
-  pal_base.push(rgb(40, 220, 80))
-  pal_base.push(rgb(240, 45, 60))
-  pal_base.push(rgb(45, 95, 250))
-  pal_base.push(rgb(250, 140, 25))
+  pal_base.push(cw_rgb(0, 220, 235))
+  pal_base.push(cw_rgb(245, 210, 0))
+  pal_base.push(cw_rgb(165, 55, 240))
+  pal_base.push(cw_rgb(40, 220, 80))
+  pal_base.push(cw_rgb(240, 45, 60))
+  pal_base.push(cw_rgb(45, 95, 250))
+  pal_base.push(cw_rgb(250, 140, 25))
 
-  pal_hi.push(rgb(145, 255, 255))
-  pal_hi.push(rgb(255, 246, 145))
-  pal_hi.push(rgb(222, 155, 255))
-  pal_hi.push(rgb(155, 255, 175))
-  pal_hi.push(rgb(255, 150, 150))
-  pal_hi.push(rgb(145, 182, 255))
-  pal_hi.push(rgb(255, 208, 125))
+  pal_hi.push(cw_rgb(145, 255, 255))
+  pal_hi.push(cw_rgb(255, 246, 145))
+  pal_hi.push(cw_rgb(222, 155, 255))
+  pal_hi.push(cw_rgb(155, 255, 175))
+  pal_hi.push(cw_rgb(255, 150, 150))
+  pal_hi.push(cw_rgb(145, 182, 255))
+  pal_hi.push(cw_rgb(255, 208, 125))
 
-  pal_lo.push(rgb(0, 118, 142))
-  pal_lo.push(rgb(150, 112, 0))
-  pal_lo.push(rgb(88, 18, 148))
-  pal_lo.push(rgb(8, 118, 34))
-  pal_lo.push(rgb(138, 8, 20))
-  pal_lo.push(rgb(14, 34, 142))
-  pal_lo.push(rgb(148, 68, 0))
+  pal_lo.push(cw_rgb(0, 118, 142))
+  pal_lo.push(cw_rgb(150, 112, 0))
+  pal_lo.push(cw_rgb(88, 18, 148))
+  pal_lo.push(cw_rgb(8, 118, 34))
+  pal_lo.push(cw_rgb(138, 8, 20))
+  pal_lo.push(cw_rgb(14, 34, 142))
+  pal_lo.push(cw_rgb(148, 68, 0))
 
-  pal_dim.push(rgb(0, 58, 64))
-  pal_dim.push(rgb(68, 58, 0))
-  pal_dim.push(rgb(42, 14, 62))
-  pal_dim.push(rgb(8, 58, 20))
-  pal_dim.push(rgb(62, 10, 16))
-  pal_dim.push(rgb(10, 24, 68))
-  pal_dim.push(rgb(68, 36, 6))
+  pal_dim.push(cw_rgb(0, 58, 64))
+  pal_dim.push(cw_rgb(68, 58, 0))
+  pal_dim.push(cw_rgb(42, 14, 62))
+  pal_dim.push(cw_rgb(8, 58, 20))
+  pal_dim.push(cw_rgb(62, 10, 16))
+  pal_dim.push(cw_rgb(10, 24, 68))
+  pal_dim.push(cw_rgb(68, 36, 6))
 
   # Build the unique rotations for each piece and their bounding boxes.
   shapes = []

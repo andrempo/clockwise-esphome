@@ -125,14 +125,6 @@ var game_time = 0.0
 var gameover = false
 var gameover_t = 0.0
 
-def draw_rle(x, y, data, col)
-  var i = 0
-  var n = size(data)
-  while i < n
-    cw_fill_rect(x + data[i], y + data[i + 1], data[i + 2], data[i + 3], col)
-    i = i + 4
-  end
-end
 
 def reset_game()
   cacti = []
@@ -226,17 +218,17 @@ end
 
 def draw_scene(now)
   # Clouds
-  draw_rle(int(cloud1_x), CLOUD_Y1, CLOUD_RLE, C_DIM)
-  draw_rle(int(cloud2_x), CLOUD_Y2, CLOUD_RLE, C_DIM)
+  cw_draw_rle(int(cloud1_x), CLOUD_Y1, CLOUD_RLE, C_DIM)
+  cw_draw_rle(int(cloud2_x), CLOUD_Y2, CLOUD_RLE, C_DIM)
 
   # Pterodactyl (two wing-flap frames)
   if ptero_active
     var px = int(ptero_x)
     if px > -16 && px < 65
       if (int(now / 140)) % 2 == 0
-        draw_rle(px, PTERO_Y, PTERO_UP_RLE, C_FG)
+        cw_draw_rle(px, PTERO_Y, PTERO_UP_RLE, C_FG)
       else
-        draw_rle(px, PTERO_Y, PTERO_DN_RLE, C_FG)
+        cw_draw_rle(px, PTERO_Y, PTERO_DN_RLE, C_FG)
       end
     end
   end
@@ -250,11 +242,11 @@ def draw_scene(now)
       var ch = CACTUS_H[kind]
       var cy = GROUND_Y - ch
       if kind == 0
-        draw_rle(cx, cy, CACTUS_SMALL_RLE, C_FG)
+        cw_draw_rle(cx, cy, CACTUS_SMALL_RLE, C_FG)
       elif kind == 1
-        draw_rle(cx, cy, CACTUS_MED_RLE, C_FG)
+        cw_draw_rle(cx, cy, CACTUS_MED_RLE, C_FG)
       else
-        draw_rle(cx, cy, CACTUS_TALL_RLE, C_FG)
+        cw_draw_rle(cx, cy, CACTUS_TALL_RLE, C_FG)
       end
     end
     i = i + 1
@@ -263,14 +255,14 @@ def draw_scene(now)
   # Dino
   var dy = int(DINO_STAND_Y - dino_h)
   if gameover
-    draw_rle(DINO_X, DINO_STAND_Y, DINO_CRASH_RLE, C_FG)
+    cw_draw_rle(DINO_X, DINO_STAND_Y, DINO_CRASH_RLE, C_FG)
   elif dino_air
-    draw_rle(DINO_X, dy, DINO_JUMP_RLE, C_FG)
+    cw_draw_rle(DINO_X, dy, DINO_JUMP_RLE, C_FG)
   else
     if int(run_timer / 90) % 2 == 0
-      draw_rle(DINO_X, dy, DINO_RUN_A_RLE, C_FG)
+      cw_draw_rle(DINO_X, dy, DINO_RUN_A_RLE, C_FG)
     else
-      draw_rle(DINO_X, dy, DINO_RUN_B_RLE, C_FG)
+      cw_draw_rle(DINO_X, dy, DINO_RUN_B_RLE, C_FG)
     end
   end
 

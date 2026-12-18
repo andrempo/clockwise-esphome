@@ -624,9 +624,9 @@ def draw_hud(now)
   cw_pixel(1, HUD_H - 3, C_CLOCK_DIM)
   cw_pixel(62, HUD_H - 3, C_CLOCK_DIM)
 
-  var text = string.format("%02d:%02d", hh, mm)
+  var text = cw_clock_text()
   if ss % 2 == 1
-    text = string.format("%02d %02d", hh, mm)
+    text = cw_clock_text(" ")
   end
   cw_text(18, 3, text, C_CLOCK_SHADOW, 1, C_HUD_BG)
   cw_text(17, 2, text, C_CLOCK, 1, C_HUD_BG)

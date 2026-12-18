@@ -133,14 +133,6 @@ def rnd(maxv)
   return (rng >> 8) % maxv
 end
 
-def draw_rle(data)
-  var i = 0
-  var n = size(data)
-  while i < n
-    cw_fill_rect(data[i], data[i + 1], data[i + 2], data[i + 3], data[i + 4])
-    i = i + 5
-  end
-end
 
 def draw_z(x, y, data, color)
   var i = 0
@@ -250,7 +242,7 @@ def draw_meteor(now)
 end
 
 def draw_clock()
-  cw_text(3, 4, string.format("%02d:%02d", cw_hour(), cw_minute()), CLOCK_COLOR, 1)
+  cw_text(3, 4, cw_clock_text(), CLOCK_COLOR, 1)
 end
 
 def update()
@@ -264,19 +256,19 @@ def update()
     y = y + 2
   end
 
-  draw_rle(GROUND_RLE)
-  draw_rle(MOON_RLE)
+  cw_draw_rle(0, 0, GROUND_RLE)
+  cw_draw_rle(0, 0, MOON_RLE)
   draw_stars(now)
-  draw_rle(DOGHOUSE_RLE)
+  cw_draw_rle(0, 0, DOGHOUSE_RLE)
 
   if now - breath_last >= BREATH_MS || now < breath_last
     breathing = !breathing
     breath_last = now
   end
   if breathing
-    draw_rle(SNOOPY_BREATH_RLE)
+    cw_draw_rle(0, 0, SNOOPY_BREATH_RLE)
   else
-    draw_rle(SNOOPY_RLE)
+    cw_draw_rle(0, 0, SNOOPY_RLE)
   end
 
   draw_zzz(now)

@@ -222,14 +222,6 @@ var ring_count = 0
 var jump_height = 0
 var sonic_y = 28
 
-def draw_rle(x, y, data)
-  var i = 0
-  var n = size(data)
-  while i < n
-    cw_fill_rect(x + data[i], y + data[i + 1], data[i + 2], data[i + 3], data[i + 4])
-    i = i + 5
-  end
-end
 
 def draw_clouds()
   var off = int(scroll_cloud) % 96
@@ -241,7 +233,7 @@ def draw_clouds()
     end
     x = x - 20
     if x > -20 && x < 64
-      draw_rle(x, CLOUD_Y[i], CLOUD_RLE)
+      cw_draw_rle(x, CLOUD_Y[i], CLOUD_RLE)
     end
     i = i + 1
   end
@@ -260,7 +252,7 @@ def draw_sea_and_hills()
     cw_fill_rect(wx, WAVE_Y[k], WAVE_W[k], 1, WATER_LIGHT)
     k = k + 1
   end
-  draw_rle(0, 0, HILLS_RLE)
+  cw_draw_rle(0, 0, HILLS_RLE)
   # Animated waterfall streaks over the static blue strip (x=16..19).
   cw_fill_rect(16, 29, 4, 1, WATER_LIGHT)
   var wf = int(wf_scroll) % 15
@@ -309,7 +301,7 @@ def draw_palms()
     end
     x = x - 16
     if x > -16 && x < 64
-      draw_rle(x, 22, PALM_RLE)
+      cw_draw_rle(x, 22, PALM_RLE)
     end
     i = i + 1
   end
@@ -325,7 +317,7 @@ def draw_sunflowers()
     end
     x = x - 8
     if x > -8 && x < 64
-      draw_rle(x, 31, SUNFLOWER_RLE)
+      cw_draw_rle(x, 31, SUNFLOWER_RLE)
     end
     i = i + 1
   end
@@ -333,13 +325,13 @@ end
 
 def draw_ring_frame(x, y, sf)
   if sf == 0
-    draw_rle(x, y, RING_0_RLE)
+    cw_draw_rle(x, y, RING_0_RLE)
   elif sf == 1
-    draw_rle(x, y, RING_1_RLE)
+    cw_draw_rle(x, y, RING_1_RLE)
   elif sf == 2
-    draw_rle(x, y, RING_2_RLE)
+    cw_draw_rle(x, y, RING_2_RLE)
   else
-    draw_rle(x, y, RING_3_RLE)
+    cw_draw_rle(x, y, RING_3_RLE)
   end
 end
 
@@ -364,16 +356,16 @@ def draw_sonic(now)
   if jump_active
     var bf = int(jump_elapsed / 0.055) % 2
     if bf == 0
-      draw_rle(SONIC_X, sonic_y, SONIC_BALL_A_RLE)
+      cw_draw_rle(SONIC_X, sonic_y, SONIC_BALL_A_RLE)
     else
-      draw_rle(SONIC_X, sonic_y, SONIC_BALL_B_RLE)
+      cw_draw_rle(SONIC_X, sonic_y, SONIC_BALL_B_RLE)
     end
   else
     var lf = int(scroll_ground / 6.0) % 2
     if lf == 0
-      draw_rle(SONIC_X, sonic_y, SONIC_RUN_A_RLE)
+      cw_draw_rle(SONIC_X, sonic_y, SONIC_RUN_A_RLE)
     else
-      draw_rle(SONIC_X, sonic_y, SONIC_RUN_B_RLE)
+      cw_draw_rle(SONIC_X, sonic_y, SONIC_RUN_B_RLE)
     end
   end
 end

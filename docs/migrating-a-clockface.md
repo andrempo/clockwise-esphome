@@ -64,20 +64,24 @@ Rules to know:
 | `cw_fill_circle(x, y, r, color)` | Filled circle |
 | `cw_text(x, y, text, color, size [, bg])` | Text on built-in 5x7 font |
 | `cw_text_width(text, size)` | Pixel width of text |
+| `cw_text_centered(y, text, color, size [, bg])` | Text horizontally centred on the panel |
+| `cw_draw_rle(x, y, runs [, color])` | Draw rectangle-run sprites (4-int runs with `color`, 5-int runs with per-run colour) |
 | `cw_width()`, `cw_height()` | Display size (64x64) |
+| `cw_safe_height()` | Height above the notification overlay (keep critical info below it) |
 | `cw_millis()` | Milliseconds since boot |
-| `cw_hour()`, `cw_minute()`, `cw_second()` | Current time |
+| `cw_hour()`, `cw_hour24()`, `cw_minute()`, `cw_second()` | Current time (`cw_hour()` is the 12h/24h display hour; `cw_hour24()` for math) |
+| `cw_clock_text([sep] [, with_seconds])` | Current display time, honouring 24h/12h |
+| `cw_ampm()` | `"AM"`/`"PM"` in 12h mode, empty in 24h mode |
 | `cw_day()`, `cw_month()`, `cw_weekday()` | Current date (`cw_weekday()` 0 = Sunday) |
 | `cw_random(max)` | Random integer in `[0, max)` (0 if `max <= 0`) |
 | `cw_log(text)` | Log line (visible in `esphome logs`) |
+| `cw_rgb(r, g, b)` | 8-bit RGB to RGB565 |
+| `cw_lerp_color(c1, c2, t)` | Blend RGB565 colours, `t` clamped to `[0, 1]` |
+| `cw_scale_color(c, f)` | Scale RGB565 brightness, channels saturate |
+| `cw_hsv(h, s, v)` | HSV (degrees, 0..1, 0..1) to RGB565 |
 
-Colors are RGB565, for example:
-
-```berry
-def rgb(r, g, b)
-  return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-end
-```
+Colors are RGB565; use `cw_rgb(...)` for readable literals and the other
+native helpers instead of redefining `rgb`/`lerp_color`/`draw_rle` per script.
 
 `cw_text(x, y, text, color, size)` draws transparently; pass a sixth `bg`
 argument for an opaque background. The face's text state is not persisted

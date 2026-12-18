@@ -232,14 +232,6 @@ def reached(now, last, interval)
   return now < last || now - last >= interval
 end
 
-def draw_rle(x, y, data)
-  var i = 0
-  var n = size(data)
-  while i < n
-    cw_fill_rect(x + data[i], y + data[i + 1], data[i + 2], data[i + 3], data[i + 4])
-    i = i + 5
-  end
-end
 
 def overlaps(ax, ay, aw, ah, bx, by, bw, bh)
   return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by
@@ -353,7 +345,7 @@ def update_mario(now)
 end
 
 def draw_block(x, y, text)
-  draw_rle(x, y, BLOCK_RLE)
+  cw_draw_rle(x, y, BLOCK_RLE)
   var tx = x + int((19 - size(text) * 6) / 2)
   cw_text(tx, y + 6, text, 0x0000, 1)
 end
@@ -361,24 +353,24 @@ end
 def draw_ground()
   var x = 0
   while x < 64
-    draw_rle(x, GROUND_Y, GROUND_RLE)
+    cw_draw_rle(x, GROUND_Y, GROUND_RLE)
     x = x + 8
   end
 end
 
 def draw_sky_layer(cur_hour, cur_minute)
   cw_fill_rect(0, 0, 64, 30, SKY)
-  draw_rle(cloud1_x, CLOUD_Y1, CLOUD_RLE)
-  draw_rle(cloud2_x, CLOUD_Y2, CLOUD_RLE)
+  cw_draw_rle(cloud1_x, CLOUD_Y1, CLOUD_RLE)
+  cw_draw_rle(cloud2_x, CLOUD_Y2, CLOUD_RLE)
   draw_block(HOUR_X, hour_y, string.format("%d", cur_hour))
   draw_block(MINUTE_X, minute_y, string.format("%02d", cur_minute))
 end
 
 def draw_mario()
   if mario_jumping
-    draw_rle(MARIO_X, mario_y, MARIO_JUMP_RLE)
+    cw_draw_rle(MARIO_X, mario_y, MARIO_JUMP_RLE)
   else
-    draw_rle(MARIO_X, mario_y, MARIO_IDLE_RLE)
+    cw_draw_rle(MARIO_X, mario_y, MARIO_IDLE_RLE)
   end
 end
 
@@ -408,8 +400,8 @@ def setup()
 
   cw_clear(SKY)
   draw_ground()
-  draw_rle(43, 47, BUSH_RLE)
-  draw_rle(0, 34, HILL_RLE)
+  cw_draw_rle(43, 47, BUSH_RLE)
+  cw_draw_rle(0, 34, HILL_RLE)
 end
 
 def update()

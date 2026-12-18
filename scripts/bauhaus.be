@@ -56,30 +56,10 @@ var palettes = []
 var last_sec = -1
 var sec_tick_ms = 0
 
-def rgb(r, g, b)
-  return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-end
 
-def lerp_color(c1, c2, t)
-  if t < 0.0
-    t = 0.0
-  elif t > 1.0
-    t = 1.0
-  end
-  var r1 = (c1 >> 11) & 0x1F
-  var g1 = (c1 >> 5) & 0x3F
-  var b1 = c1 & 0x1F
-  var r2 = (c2 >> 11) & 0x1F
-  var g2 = (c2 >> 5) & 0x3F
-  var b2 = c2 & 0x1F
-  var r = r1 + int((r2 - r1) * t)
-  var g = g1 + int((g2 - g1) * t)
-  var b = b1 + int((b2 - b1) * t)
-  return (r << 11) | (g << 5) | b
-end
 
 def make_palette(bg, fg, fg2, c1, c2, c3)
-  return [bg, fg, fg2, c1, c2, c3, lerp_color(bg, fg, 0.24)]
+  return [bg, fg, fg2, c1, c2, c3, cw_lerp_color(bg, fg, 0.24)]
 end
 
 def slot_color(pal, slot)
@@ -112,18 +92,18 @@ def setup()
 
   # Six curated Bauhaus palettes: bg, hour digits, minute digits, c1, c2, c3
   palettes = [
-    make_palette(rgb(240, 234, 214), rgb(26, 24, 22), rgb(28, 72, 160),
-                 rgb(214, 48, 36), rgb(32, 76, 168), rgb(244, 190, 36)),
-    make_palette(rgb(18, 18, 22), rgb(242, 236, 220), rgb(246, 194, 44),
-                 rgb(224, 56, 44), rgb(52, 98, 200), rgb(246, 194, 44)),
-    make_palette(rgb(22, 48, 116), rgb(244, 238, 220), rgb(248, 198, 48),
-                 rgb(248, 198, 48), rgb(232, 70, 54), rgb(244, 238, 220)),
-    make_palette(rgb(246, 230, 206), rgb(32, 26, 24), rgb(14, 104, 110),
-                 rgb(230, 104, 42), rgb(20, 132, 136), rgb(44, 38, 40)),
-    make_palette(rgb(20, 48, 48), rgb(244, 232, 208), rgb(242, 188, 54),
-                 rgb(242, 188, 54), rgb(236, 112, 76), rgb(244, 232, 208)),
-    make_palette(rgb(228, 230, 234), rgb(20, 22, 26), rgb(204, 40, 36),
-                 rgb(204, 40, 36), rgb(34, 68, 168), rgb(64, 70, 80)),
+    make_palette(cw_rgb(240, 234, 214), cw_rgb(26, 24, 22), cw_rgb(28, 72, 160),
+                 cw_rgb(214, 48, 36), cw_rgb(32, 76, 168), cw_rgb(244, 190, 36)),
+    make_palette(cw_rgb(18, 18, 22), cw_rgb(242, 236, 220), cw_rgb(246, 194, 44),
+                 cw_rgb(224, 56, 44), cw_rgb(52, 98, 200), cw_rgb(246, 194, 44)),
+    make_palette(cw_rgb(22, 48, 116), cw_rgb(244, 238, 220), cw_rgb(248, 198, 48),
+                 cw_rgb(248, 198, 48), cw_rgb(232, 70, 54), cw_rgb(244, 238, 220)),
+    make_palette(cw_rgb(246, 230, 206), cw_rgb(32, 26, 24), cw_rgb(14, 104, 110),
+                 cw_rgb(230, 104, 42), cw_rgb(20, 132, 136), cw_rgb(44, 38, 40)),
+    make_palette(cw_rgb(20, 48, 48), cw_rgb(244, 232, 208), cw_rgb(242, 188, 54),
+                 cw_rgb(242, 188, 54), cw_rgb(236, 112, 76), cw_rgb(244, 232, 208)),
+    make_palette(cw_rgb(228, 230, 234), cw_rgb(20, 22, 26), cw_rgb(204, 40, 36),
+                 cw_rgb(204, 40, 36), cw_rgb(34, 68, 168), cw_rgb(64, 70, 80)),
   ]
 
   layouts = [

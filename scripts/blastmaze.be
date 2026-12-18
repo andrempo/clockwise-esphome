@@ -643,14 +643,6 @@ def draw_colored_runs(x, y, data)
   end
 end
 
-def draw_rle(x, y, data, color)
-  var i = 0
-  var n = size(data)
-  while i < n
-    cw_fill_rect(x + data[i], y + data[i + 1], data[i + 2], data[i + 3], color)
-    i = i + 4
-  end
-end
 
 def draw_steel(x, y)
   cw_fill_rect(x, y, TILE, TILE, C_STEEL)
@@ -743,8 +735,8 @@ def draw_enemy(x, y, ci, now, hit_until)
       dim = C_FIRE_ORANGE
     end
   end
-  draw_rle(x, y, ENEMY_MAIN, body)
-  draw_rle(x, y, ENEMY_LOW, dim)
+  cw_draw_rle(x, y, ENEMY_MAIN, body)
+  cw_draw_rle(x, y, ENEMY_LOW, dim)
   cw_fill_rect(x + 1, y + 5, 1, 1, dim)
   cw_fill_rect(x + 4, y + 5, 1, 1, dim)
   cw_fill_rect(x + 2, y + 1, 1, 1, C_HERO_WHITE)
@@ -760,7 +752,7 @@ def draw_hud(now)
   if (int(now / 500) % 2) == 1
     sep = " "
   end
-  var ts = string.format("%02d%s%02d", cw_hour(), sep, cw_minute())
+  var ts = cw_clock_text(sep)
   cw_text(32, 1, ts, C_HUD_TIME, 1, C_HUD_BG)
 end
 
