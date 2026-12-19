@@ -174,15 +174,83 @@ def setup()
   cw_clear(interior_color)
 end
 
-def draw_clock(now)
-  # Compact dark backing patch with tiny HH:MM, no heavy panel border.
-  cw_fill_rect(1, 2, 31, 9, clock_bg)
-  var colon = ":"
-  if (now % 1000) >= 500
-    colon = " "
+# Bold 5x7 digits for the chamfered fractal label plate.
+var MAN_DIGITS = [
+  [31, 27, 27, 27, 27, 27, 31],   # 0
+  [ 6, 14,  6,  6,  6,  6, 15],   # 1
+  [31,  3,  3, 31, 24, 24, 31],   # 2
+  [31,  3,  3, 31,  3,  3, 31],   # 3
+  [27, 27, 27, 31,  3,  3,  3],   # 4
+  [31, 24, 24, 31,  3,  3, 31],   # 5
+  [31, 24, 24, 31, 27, 27, 31],   # 6
+  [31,  3,  3,  6,  6, 12, 12],   # 7
+  [31, 27, 27, 31, 27, 27, 31],   # 8
+  [31, 27, 27, 31,  3,  3, 31]    # 9
+]
+
+def draw_man_digit(x, y, d, col, shadow)
+  var rows = MAN_DIGITS[d]
+  var r = 0
+  while r < 7
+    var bits = rows[r]
+    var c = 0
+    while c < 5
+      if ((bits >> (4 - c)) & 1) != 0
+        var s0 = c
+        while c < 5 && ((bits >> (4 - c)) & 1) != 0
+          c = c + 1
+        end
+        cw_fill_rect(x + s0 + 1, y + r + 1, c - s0, 1, shadow)
+      else
+        c = c + 1
+      end
+    end
+    c = 0
+    while c < 5
+      if ((bits >> (4 - c)) & 1) != 0
+        var m0 = c
+        while c < 5 && ((bits >> (4 - c)) & 1) != 0
+          c = c + 1
+        end
+        cw_fill_rect(x + m0, y + r, c - m0, 1, col)
+      else
+        c = c + 1
+      end
+    end
+    r = r + 1
   end
-  var text = cw_clock_text(colon)
-  cw_text(2, 3, text, clock_color, 1)
+end
+
+def draw_clock(now)
+  # Chamfered navy label plate (32x11, top-left) with a cool blue rim.
+  var border = cw_rgb(56, 112, 170)
+  cw_fill_rect(3, 1, 28, 1, clock_bg)
+  cw_fill_rect(2, 2, 30, 1, clock_bg)
+  cw_fill_rect(1, 3, 32, 7, clock_bg)
+  cw_fill_rect(2, 10, 30, 1, clock_bg)
+  cw_fill_rect(3, 11, 28, 1, clock_bg)
+  cw_fill_rect(3, 1, 28, 1, border)
+  cw_fill_rect(3, 11, 28, 1, border)
+  cw_pixel(2, 2, border)
+  cw_pixel(31, 2, border)
+  cw_fill_rect(1, 3, 1, 7, border)
+  cw_fill_rect(32, 3, 1, 7, border)
+  cw_pixel(2, 10, border)
+  cw_pixel(31, 10, border)
+
+  var hh = cw_hour()
+  var mm = cw_minute()
+  var sh = cw_rgb(18, 40, 90)
+  draw_man_digit(4, 3, int(hh / 10), clock_color, sh)
+  draw_man_digit(10, 3, hh % 10, clock_color, sh)
+  var ccol = cw_rgb(96, 84, 62)
+  if (now % 1000) < 500
+    ccol = clock_color
+  end
+  cw_fill_rect(16, 4, 2, 2, ccol)
+  cw_fill_rect(16, 7, 2, 2, ccol)
+  draw_man_digit(19, 3, int(mm / 10), clock_color, sh)
+  draw_man_digit(25, 3, mm % 10, clock_color, sh)
 end
 
 def update()

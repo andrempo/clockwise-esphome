@@ -375,6 +375,27 @@ def draw_balls(dt)
   end
 end
 
+# 5x7 7-segment radar LCD digits (green phosphor + dark ghost segments).
+var ORB_SEG_DIGITS = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111]
+var ORB_SEG_RECTS = [
+  [1, 0, 3, 1], [4, 1, 1, 2], [4, 4, 1, 2], [1, 6, 3, 1],
+  [0, 4, 1, 2], [0, 1, 1, 2], [1, 3, 3, 1]
+]
+
+def draw_orb_digit(x, y, d, on_col, off_col)
+  var mask = ORB_SEG_DIGITS[d]
+  var s = 0
+  while s < 7
+    var r = ORB_SEG_RECTS[s]
+    var col = off_col
+    if (mask & (1 << s)) != 0
+      col = on_col
+    end
+    cw_fill_rect(x + r[0], y + r[1], r[2], r[3], col)
+    s = s + 1
+  end
+end
+
 def draw_hub(now)
   # Compact central readout housing masks the sweep origin and crossing balls.
   cw_fill_rect(16, 25, 33, 11, COL_HUB_FRAME)
@@ -385,12 +406,19 @@ def draw_hub(now)
   cw_pixel(16, 35, COL_OUTER)
   cw_pixel(48, 35, COL_OUTER)
 
-  var colon = ":"
-  if (now % 1000) >= 500
-    colon = " "
+  var ghost = cw_rgb(8, 38, 28)
+  var hh = cw_hour()
+  var mm = cw_minute()
+  draw_orb_digit(19, 27, int(hh / 10), COL_LCD_TEXT, ghost)
+  draw_orb_digit(25, 27, hh % 10, COL_LCD_TEXT, ghost)
+  cw_fill_rect(31, 28, 2, 2, ghost)
+  cw_fill_rect(31, 31, 2, 2, ghost)
+  if (now % 1000) < 500
+    cw_fill_rect(31, 28, 2, 2, COL_LCD_TEXT)
+    cw_fill_rect(31, 31, 2, 2, COL_LCD_TEXT)
   end
-  var txt = cw_clock_text(colon)
-  cw_text(18, 27, txt, COL_LCD_TEXT, 1)
+  draw_orb_digit(34, 27, int(mm / 10), COL_LCD_TEXT, ghost)
+  draw_orb_digit(40, 27, mm % 10, COL_LCD_TEXT, ghost)
 end
 
 def update()

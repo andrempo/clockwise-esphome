@@ -390,15 +390,66 @@ def draw_grid()
   end
 end
 
+# 5x7 bold digits rendered as 2x2 Life-cell blocks (2px strokes).
+var LIFE_DIGITS = [
+  [31, 27, 27, 27, 27, 27, 31],   # 0
+  [ 6, 14,  6,  6,  6,  6, 15],   # 1
+  [31,  3,  3, 31, 24, 24, 31],   # 2
+  [31,  3,  3, 31,  3,  3, 31],   # 3
+  [27, 27, 27, 31,  3,  3,  3],   # 4
+  [31, 24, 24, 31,  3,  3, 31],   # 5
+  [31, 24, 24, 31, 27, 27, 31],   # 6
+  [31,  3,  3,  6,  6, 12, 12],   # 7
+  [31, 27, 27, 31, 27, 27, 31],   # 8
+  [31, 27, 27, 31,  3,  3, 31]    # 9
+]
+
+def draw_life_digit(x, y, d, col, shadow)
+  var rows = LIFE_DIGITS[d]
+  var r = 0
+  while r < 7
+    var bits = rows[r]
+    var c = 0
+    while c < 5
+      if ((bits >> (4 - c)) & 1) != 0
+        cw_fill_rect(x + c * 2 + 1, y + r * 2 + 1, 2, 2, shadow)
+      end
+      c = c + 1
+    end
+    r = r + 1
+  end
+  r = 0
+  while r < 7
+    var bits = rows[r]
+    var c = 0
+    while c < 5
+      if ((bits >> (4 - c)) & 1) != 0
+        cw_fill_rect(x + c * 2, y + r * 2, 2, 2, col)
+      end
+      c = c + 1
+    end
+    r = r + 1
+  end
+end
+
 def draw_clock(now)
   cw_fill_rect(0, 0, 64, CLOCK_H, clock_bg)
   cw_frame_rect(0, 0, 64, CLOCK_H, clock_border)
-  var colon = ":"
-  if (now % 1000) >= 500
-    colon = " "
+  var col = cw_rgb(238, 255, 242)
+  var sh = cw_rgb(36, 150, 200)
+  var hh = cw_hour()
+  var mm = cw_minute()
+  draw_life_digit(5, 2, int(hh / 10), col, sh)
+  draw_life_digit(17, 2, hh % 10, col, sh)
+  if (now % 1000) < 500
+    cw_fill_rect(30, 4, 4, 4, col)
+    cw_fill_rect(30, 10, 4, 4, col)
+  else
+    cw_fill_rect(30, 4, 4, 4, cw_rgb(42, 52, 96))
+    cw_fill_rect(30, 10, 4, 4, cw_rgb(42, 52, 96))
   end
-  var txt = string.format("%02d%s%02d", cw_hour(), colon, cw_minute())
-  cw_text(3, 2, txt, clock_color, 2)
+  draw_life_digit(37, 2, int(mm / 10), col, sh)
+  draw_life_digit(49, 2, mm % 10, col, sh)
 end
 
 def setup()

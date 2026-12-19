@@ -546,6 +546,27 @@ def draw_car(now)
   cw_fill_rect(39, 52, 3, 1, cw_rgb(10, 10, 16))
 end
 
+# 5x7 7-segment time-circuit digits (green phosphor + dark ghost segments).
+var FLUX_SEG_DIGITS = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111]
+var FLUX_SEG_RECTS = [
+  [1, 0, 3, 1], [4, 1, 1, 2], [4, 4, 1, 2], [1, 6, 3, 1],
+  [0, 4, 1, 2], [0, 1, 1, 2], [1, 3, 3, 1]
+]
+
+def draw_flux_digit(x, y, d, on_col, off_col)
+  var mask = FLUX_SEG_DIGITS[d]
+  var s = 0
+  while s < 7
+    var r = FLUX_SEG_RECTS[s]
+    var col = off_col
+    if (mask & (1 << s)) != 0
+      col = on_col
+    end
+    cw_fill_rect(x + r[0], y + r[1], r[2], r[3], col)
+    s = s + 1
+  end
+end
+
 def draw_panel(hh, mm, ss)
   # Bezel
   cw_fill_rect(2, 2, 33, 17, panel_frame)
@@ -569,16 +590,17 @@ def draw_panel(hh, mm, ss)
     i = i + 1
   end
 
-  # Ghost 88:88 segments + crisp 5x7 present time (blinking colon)
-  var colon = ss % 2 == 0
-  var ghost = "88 88"
-  var tstr = cw_clock_text(" ")
-  if colon
-    ghost = "88:88"
-    tstr = cw_clock_text()
+  # Seven-segment time-circuit readout: ghost segments + green lit digits.
+  draw_flux_digit(5, 10, int(hh / 10), time_c, ghost_c)
+  draw_flux_digit(11, 10, hh % 10, time_c, ghost_c)
+  var ccol = ghost_c
+  if ss % 2 == 0
+    ccol = time_c
   end
-  cw_text(4, 10, ghost, ghost_c, 1)
-  cw_text(4, 10, tstr, time_c, 1)
+  cw_fill_rect(17, 11, 2, 2, ccol)
+  cw_fill_rect(17, 14, 2, 2, ccol)
+  draw_flux_digit(20, 10, int(mm / 10), time_c, ghost_c)
+  draw_flux_digit(26, 10, mm % 10, time_c, ghost_c)
 end
 
 def draw_cable(now)

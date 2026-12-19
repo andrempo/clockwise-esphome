@@ -1286,27 +1286,121 @@ end
 
 # --- Rendering --------------------------------------------------------------
 
+# Tiny 3x5 arcade pixel font for the in-panel "1UP" label and date.
+var MINI_CHARS = " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+var MINI_ROWS = [
+  [0, 0, 0, 0, 0],  # space
+  [7, 5, 5, 5, 7],  # 0
+  [2, 6, 2, 2, 7],  # 1
+  [7, 1, 7, 4, 7],  # 2
+  [7, 1, 7, 1, 7],  # 3
+  [5, 5, 7, 1, 1],  # 4
+  [7, 4, 7, 1, 7],  # 5
+  [7, 4, 7, 5, 7],  # 6
+  [7, 1, 1, 1, 1],  # 7
+  [7, 5, 7, 5, 7],  # 8
+  [7, 5, 7, 1, 7],  # 9
+  [2, 5, 7, 5, 5],  # A
+  [6, 5, 6, 5, 6],  # B
+  [3, 4, 4, 4, 3],  # C
+  [6, 5, 5, 5, 6],  # D
+  [7, 4, 6, 4, 7],  # E
+  [7, 4, 6, 4, 4],  # F
+  [3, 4, 5, 5, 3],  # G
+  [5, 5, 7, 5, 5],  # H
+  [7, 2, 2, 2, 7],  # I
+  [1, 1, 1, 5, 2],  # J
+  [5, 5, 6, 5, 5],  # K
+  [4, 4, 4, 4, 7],  # L
+  [5, 7, 7, 5, 5],  # M
+  [5, 7, 7, 7, 5],  # N
+  [2, 5, 5, 5, 2],  # O
+  [6, 5, 6, 4, 4],  # P
+  [2, 5, 5, 7, 3],  # Q
+  [6, 5, 6, 5, 5],  # R
+  [3, 4, 2, 1, 6],  # S
+  [7, 2, 2, 2, 2],  # T
+  [5, 5, 5, 5, 7],  # U
+  [5, 5, 5, 5, 2],  # V
+  [5, 5, 7, 7, 5],  # W
+  [5, 5, 2, 5, 5],  # X
+  [5, 5, 2, 2, 2],  # Y
+  [7, 1, 2, 4, 7]   # Z
+]
+
+def mini_index(ch)
+  var i = 0
+  while i < size(MINI_CHARS)
+    if MINI_CHARS[i] == ch
+      return i
+    end
+    i = i + 1
+  end
+  return 0
+end
+
+def draw_mini_text(x, y, text, col)
+  var i = 0
+  while i < size(text)
+    var ch = text[i]
+    if ch != " "
+      var rows = MINI_ROWS[mini_index(ch)]
+      var r = 0
+      while r < 5
+        var bits = rows[r]
+        var c = 0
+        while c < 3
+          if ((bits >> (2 - c)) & 1) != 0
+            cw_pixel(x + i * 4 + c, y + r, col)
+          end
+          c = c + 1
+        end
+        r = r + 1
+      end
+    end
+    i = i + 1
+  end
+end
+
 def draw_clock(now)
   var hh = cw_hour()
   var mm = cw_minute()
-  cw_draw_rle(15, 22, digit_rle[int(hh / 10)], C_CLOCK)
-  cw_draw_rle(23, 22, digit_rle[hh % 10], C_CLOCK)
-  cw_draw_rle(35, 22, digit_rle[int(mm / 10)], C_CLOCK)
-  cw_draw_rle(43, 22, digit_rle[mm % 10], C_CLOCK)
+
+  # Arcade score-panel styling: blinking "1UP" header, yellow score time
+  # with a warm shadow, and the date in the same tiny arcade type.
+  var col_shadow = cw_rgb(132, 58, 8)
+  var h1 = int(hh / 10)
+  var h2 = hh % 10
+  var m1 = int(mm / 10)
+  var m2 = mm % 10
+  cw_draw_rle(16, 27, digit_rle[h1], col_shadow)
+  cw_draw_rle(24, 27, digit_rle[h2], col_shadow)
+  cw_draw_rle(36, 27, digit_rle[m1], col_shadow)
+  cw_draw_rle(44, 27, digit_rle[m2], col_shadow)
+  cw_draw_rle(15, 26, digit_rle[h1], C_CLOCK)
+  cw_draw_rle(23, 26, digit_rle[h2], C_CLOCK)
+  cw_draw_rle(35, 26, digit_rle[m1], C_CLOCK)
+  cw_draw_rle(43, 26, digit_rle[m2], C_CLOCK)
 
   if (cw_second() % 2) == 0
-    cw_fill_rect(31, 24, 2, 2, C_CLOCK)
-    cw_fill_rect(31, 29, 2, 2, C_CLOCK)
+    cw_fill_rect(32, 29, 2, 2, col_shadow)
+    cw_fill_rect(32, 33, 2, 2, col_shadow)
+    cw_fill_rect(31, 28, 2, 2, C_CLOCK)
+    cw_fill_rect(31, 32, 2, 2, C_CLOCK)
   end
+
+  # Blinking pink-red "1UP" header centered above the score digits.
+  var up_col = cw_rgb(255, 96, 118)
+  if (int(now / 600) % 2) == 0
+    up_col = cw_rgb(124, 30, 40)
+  end
+  draw_mini_text(26, 20, "1UP", up_col)
 
   var m = cw_month()
   var ds = string.format("%s %d", MONTHS[m - 1], cw_day())
-  var tw = cw_text_width(ds, 1)
-  var tx = 14 + int((36 - tw) / 2)
-  if tx < 14
-    tx = 14
-  end
-  cw_text(tx, 37, ds, C_DATE, 1)
+  var dw = size(ds) * 4 - 1
+  var dx = 14 + int((36 - dw) / 2)
+  draw_mini_text(dx, 38, ds, C_FOOD)
 end
 
 def draw_pacman()

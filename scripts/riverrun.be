@@ -610,6 +610,79 @@ def draw_particles()
   end
 end
 
+# Bold 5x7 arcade score digits (2px vertical stems, solid bars).
+var RR_DIGITS = [
+  [31, 27, 27, 27, 27, 27, 31],   # 0
+  [ 6, 14,  6,  6,  6,  6, 15],   # 1
+  [31,  3,  3, 31, 24, 24, 31],   # 2
+  [31,  3,  3, 31,  3,  3, 31],   # 3
+  [27, 27, 27, 31,  3,  3,  3],   # 4
+  [31, 24, 24, 31,  3,  3, 31],   # 5
+  [31, 24, 24, 31, 27, 27, 31],   # 6
+  [31,  3,  3,  6,  6, 12, 12],   # 7
+  [31, 27, 27, 31, 27, 27, 31],   # 8
+  [31, 27, 27, 31,  3,  3, 31]    # 9
+]
+
+def draw_rr_digit(x, y, d, col, shadow)
+  var rows = RR_DIGITS[d]
+  var r = 0
+  while r < 7
+    var bits = rows[r]
+    var c = 0
+    while c < 5
+      if ((bits >> (4 - c)) & 1) != 0
+        var s0 = c
+        while c < 5 && ((bits >> (4 - c)) & 1) != 0
+          c = c + 1
+        end
+        cw_fill_rect(x + s0 + 1, y + r + 1, c - s0, 1, shadow)
+      else
+        c = c + 1
+      end
+    end
+    c = 0
+    while c < 5
+      if ((bits >> (4 - c)) & 1) != 0
+        var m0 = c
+        while c < 5 && ((bits >> (4 - c)) & 1) != 0
+          c = c + 1
+        end
+        cw_fill_rect(x + m0, y + r, c - m0, 1, col)
+      else
+        c = c + 1
+      end
+    end
+    r = r + 1
+  end
+end
+
+def draw_rr_label_char(x, y, rows, col)
+  var r = 0
+  while r < 5
+    var bits = rows[r]
+    var c = 0
+    while c < 3
+      if ((bits >> (2 - c)) & 1) != 0
+        cw_pixel(x + c, y + r, col)
+      end
+      c = c + 1
+    end
+    r = r + 1
+  end
+end
+
+def draw_rr_plane(x, y)
+  cw_pixel(x + 3, y, C_PLAYER_TIP)
+  cw_fill_rect(x + 1, y + 1, 5, 1, C_PLAYER)
+  cw_fill_rect(x, y + 2, 3, 1, C_PLAYER)
+  cw_pixel(x + 3, y + 2, C_CANOPY)
+  cw_fill_rect(x + 4, y + 2, 3, 1, C_PLAYER)
+  cw_fill_rect(x + 1, y + 3, 5, 1, C_PLAYER_WING)
+  cw_pixel(x + 2, y + 4, C_PLAYER)
+  cw_pixel(x + 4, y + 4, C_PLAYER)
+end
+
 def draw_hud(now)
   var hh = cw_hour()
   var mm = cw_minute()
@@ -624,12 +697,24 @@ def draw_hud(now)
   cw_pixel(1, HUD_H - 3, C_CLOCK_DIM)
   cw_pixel(62, HUD_H - 3, C_CLOCK_DIM)
 
-  var text = cw_clock_text()
-  if ss % 2 == 1
-    text = cw_clock_text(" ")
+  var label_col = C_WATER_GLINT
+  draw_rr_label_char(2, 2, [7, 2, 2, 2, 2], label_col)   # T
+  draw_rr_label_char(6, 2, [7, 2, 2, 2, 7], label_col)   # I
+  draw_rr_label_char(10, 2, [5, 7, 7, 5, 5], label_col)  # M
+  draw_rr_label_char(14, 2, [7, 4, 6, 4, 7], label_col)  # E
+
+  draw_rr_digit(19, 1, int(hh / 10), C_CLOCK, C_CLOCK_SHADOW)
+  draw_rr_digit(25, 1, hh % 10, C_CLOCK, C_CLOCK_SHADOW)
+  var cc = C_CLOCK_DIM
+  if ss % 2 == 0
+    cc = C_CLOCK
   end
-  cw_text(18, 3, text, C_CLOCK_SHADOW, 1, C_HUD_BG)
-  cw_text(17, 2, text, C_CLOCK, 1, C_HUD_BG)
+  cw_fill_rect(31, 2, 2, 2, cc)
+  cw_fill_rect(31, 5, 2, 2, cc)
+  draw_rr_digit(34, 1, int(mm / 10), C_CLOCK, C_CLOCK_SHADOW)
+  draw_rr_digit(40, 1, mm % 10, C_CLOCK, C_CLOCK_SHADOW)
+
+  draw_rr_plane(54, 2)
 end
 
 def draw_dashboard(now)

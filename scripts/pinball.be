@@ -314,6 +314,27 @@ def step_physics(st)
   end
 end
 
+# Compact 5x7 plasma 7-segment digits for the backglass scoreboard.
+var PF_SEG_DIGITS = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111]
+var PF_SEG_RECTS = [
+  [1, 0, 3, 1], [4, 1, 1, 2], [4, 4, 1, 2], [1, 6, 3, 1],
+  [0, 4, 1, 2], [0, 1, 1, 2], [1, 3, 3, 1]
+]
+
+def draw_pf_digit(x, y, d, on_col, off_col)
+  var mask = PF_SEG_DIGITS[d]
+  var s = 0
+  while s < 7
+    var r = PF_SEG_RECTS[s]
+    var col = off_col
+    if (mask & (1 << s)) != 0
+      col = on_col
+    end
+    cw_fill_rect(x + r[0], y + r[1], r[2], r[3], col)
+    s = s + 1
+  end
+end
+
 def draw_backglass(now)
   cw_fill_rect(0, 0, 64, 9, C_BACK_BG)
   cw_fill_rect(0, 0, 64, 1, C_PURPLE_DIM)
@@ -344,14 +365,20 @@ def draw_backglass(now)
     i = i + 1
   end
 
-  # Small discreet HH:MM (size 1) with softly blinking colon.
-  cw_text(17, 1, string.format("%02d", cw_hour()), C_TIME, 1)
-  cw_text(35, 1, string.format("%02d", cw_minute()), C_TIME, 1)
-  var cc = C_COLON_DIM
+  # Plasma-style 7-segment backglass HH:MM with softly blinking colon.
+  var off_seg = cw_rgb(58, 22, 16)
+  var hh = cw_hour()
+  var mm = cw_minute()
+  draw_pf_digit(19, 1, int(hh / 10), C_TIME, off_seg)
+  draw_pf_digit(25, 1, hh % 10, C_TIME, off_seg)
+  var cc = off_seg
   if (cw_second() % 2) == 0
     cc = C_COLON
   end
-  cw_text(29, 1, ":", cc, 1, C_BACK_BG)
+  cw_fill_rect(31, 2, 2, 2, cc)
+  cw_fill_rect(31, 5, 2, 2, cc)
+  draw_pf_digit(34, 1, int(mm / 10), C_TIME, off_seg)
+  draw_pf_digit(40, 1, mm % 10, C_TIME, off_seg)
 end
 
 def draw_lanes(now)

@@ -244,17 +244,55 @@ def draw_particles()
   end
 end
 
+# Vector-CRT wireframe digits: 1px line strokes in a 5x9 glyph box.
+var VEC_DIGITS = [
+  # 0: octagonal loop
+  [[1,0,3,0],[3,0,4,1],[4,1,4,7],[4,7,3,8],[3,8,1,8],[1,8,0,7],[0,7,0,1],[0,1,1,0]],
+  # 1: flag, stem, base
+  [[0,2,2,0],[2,0,2,8],[1,8,3,8]],
+  # 2: angular zig-zag
+  [[0,0,4,0],[4,0,4,3],[4,3,0,7],[0,7,0,8],[0,8,4,8]],
+  # 3: right spine with top/mid/bottom bars
+  [[0,0,4,0],[4,0,4,8],[4,8,0,8],[4,4,0,4]],
+  # 4: left upper, crossbar, right spine
+  [[0,0,0,4],[0,4,4,4],[4,0,4,8]],
+  # 5: top-left hook and bottom-right sweep
+  [[4,0,0,0],[0,0,0,4],[0,4,4,4],[4,4,4,8],[4,8,0,8]],
+  # 6: top hook, left spine, lower loop
+  [[4,0,0,0],[0,0,0,8],[0,8,4,8],[4,8,4,4],[4,4,0,4]],
+  # 7: top bar and long diagonal
+  [[0,0,4,0],[4,0,1,8]],
+  # 8: octagonal loop plus middle bar
+  [[1,0,3,0],[3,0,4,1],[4,1,4,7],[4,7,3,8],[3,8,1,8],[1,8,0,7],[0,7,0,1],[0,1,1,0],[0,4,4,4]],
+  # 9: top loop, right spine, bottom bar
+  [[4,0,0,0],[0,0,0,4],[0,4,4,4],[4,0,4,8],[4,8,0,8]]
+]
+
+def draw_vec_digit(x, y, d, col)
+  var segs = VEC_DIGITS[d]
+  var i = 0
+  while i < size(segs)
+    var s = segs[i]
+    cw_line(x + s[0], y + s[1], x + s[2], y + s[3], col)
+    i = i + 1
+  end
+end
+
 def draw_time()
   var hh = cw_hour()
   var mm = cw_minute()
   var ss = cw_second()
-  cw_text(17, 2, string.format("%02d", hh), C_CLOCK, 1)
-  cw_text(35, 2, string.format("%02d", mm), C_CLOCK, 1)
+  var vcol = C_SHIP
+  draw_vec_digit(17, 2, int(hh / 10), vcol)
+  draw_vec_digit(24, 2, hh % 10, vcol)
+  var ccol = C_COLON_DIM
   if (ss % 2) == 0
-    cw_text(29, 2, ":", C_COLON, 1)
-  else
-    cw_text(29, 2, ":", C_COLON_DIM, 1)
+    ccol = C_COLON
   end
+  cw_fill_rect(31, 4, 2, 2, ccol)
+  cw_fill_rect(31, 7, 2, 2, ccol)
+  draw_vec_digit(35, 2, int(mm / 10), vcol)
+  draw_vec_digit(42, 2, mm % 10, vcol)
 end
 
 def setup()

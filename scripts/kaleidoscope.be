@@ -181,17 +181,74 @@ def draw_kaleidoscope()
   end
 end
 
-def draw_clock(now)
-  # Small central medallion: 36x13, well above the bottom notification strip.
-  cw_fill_rect(14, 25, 36, 13, med_bg)
-  cw_frame_rect(14, 25, 36, 13, med_border)
+# Bold 5x7 medallion digits (2px vertical stems, solid bars).
+var KAL_DIGITS = [
+  [31, 27, 27, 27, 27, 27, 31],   # 0
+  [ 6, 14,  6,  6,  6,  6, 15],   # 1
+  [31,  3,  3, 31, 24, 24, 31],   # 2
+  [31,  3,  3, 31,  3,  3, 31],   # 3
+  [27, 27, 27, 31,  3,  3,  3],   # 4
+  [31, 24, 24, 31,  3,  3, 31],   # 5
+  [31, 24, 24, 31, 27, 27, 31],   # 6
+  [31,  3,  3,  6,  6, 12, 12],   # 7
+  [31, 27, 27, 31, 27, 27, 31],   # 8
+  [31, 27, 27, 31,  3,  3, 31]    # 9
+]
 
-  var colon = ":"
-  if (now % 1000) >= 500
-    colon = " "
+def draw_kal_digit(x, y, d, col)
+  var rows = KAL_DIGITS[d]
+  var r = 0
+  while r < 7
+    var bits = rows[r]
+    var c = 0
+    while c < 5
+      if ((bits >> (4 - c)) & 1) != 0
+        var s0 = c
+        while c < 5 && ((bits >> (4 - c)) & 1) != 0
+          c = c + 1
+        end
+        cw_fill_rect(x + s0, y + r, c - s0, 1, col)
+      else
+        c = c + 1
+      end
+    end
+    r = r + 1
   end
-  var text = cw_clock_text(colon)
-  cw_text(17, 28, text, med_text, 1)
+end
+
+def draw_clock(now)
+  # Chamfered stained-glass medallion centered on the pattern.
+  cw_fill_rect(16, 25, 32, 1, med_bg)
+  cw_fill_rect(15, 26, 34, 1, med_bg)
+  cw_fill_rect(14, 27, 36, 9, med_bg)
+  cw_fill_rect(15, 36, 34, 1, med_bg)
+  cw_fill_rect(16, 37, 32, 1, med_bg)
+  cw_fill_rect(16, 25, 32, 1, med_border)
+  cw_fill_rect(16, 37, 32, 1, med_border)
+  cw_pixel(15, 26, med_border)
+  cw_pixel(48, 26, med_border)
+  cw_fill_rect(14, 27, 1, 9, med_border)
+  cw_fill_rect(49, 27, 1, 9, med_border)
+  cw_pixel(15, 36, med_border)
+  cw_pixel(48, 36, med_border)
+
+  # Tiny cycling jewel pixels flanking the time (ties back to the glass).
+  var gi = (int(anim_ms * 0.007) + 20) & LUT_MASK
+  cw_fill_rect(16, 30, 2, 2, pal[gi])
+  cw_fill_rect(46, 30, 2, 2, pal[(gi + 64) & LUT_MASK])
+
+  var hh = cw_hour()
+  var mm = cw_minute()
+  draw_kal_digit(19, 28, int(hh / 10), med_text)
+  draw_kal_digit(25, 28, hh % 10, med_text)
+  var ccol = cw_rgb(104, 80, 48)
+  if (now % 1000) < 500
+    ccol = cw_rgb(255, 212, 128)
+  end
+  cw_fill_rect(31, 29, 2, 2, ccol)
+  cw_fill_rect(31, 32, 2, 2, ccol)
+  draw_kal_digit(34, 28, int(mm / 10), med_text)
+  draw_kal_digit(40, 28, mm % 10, med_text)
 
   # Subtle 2x2 seconds bead orbiting near the outer edge.
   var sec = cw_second() + (now % 1000) / 1000.0

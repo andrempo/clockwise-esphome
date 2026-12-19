@@ -462,22 +462,60 @@ def draw_bag_icon(x, y, glint)
   end
 end
 
+# Bold 5x7 carved-stone digits (2px vertical stems, solid bars).
+var JR_DIGITS = [
+  [31, 27, 27, 27, 27, 27, 31],   # 0
+  [ 6, 14,  6,  6,  6,  6, 15],   # 1
+  [31,  3,  3, 31, 24, 24, 31],   # 2
+  [31,  3,  3, 31,  3,  3, 31],   # 3
+  [27, 27, 27, 31,  3,  3,  3],   # 4
+  [31, 24, 24, 31,  3,  3, 31],   # 5
+  [31, 24, 24, 31, 27, 27, 31],   # 6
+  [31,  3,  3,  6,  6, 12, 12],   # 7
+  [31, 27, 27, 31, 27, 27, 31],   # 8
+  [31, 27, 27, 31,  3,  3, 31]    # 9
+]
+
+def draw_jr_digit(x, y, d, col)
+  var rows = JR_DIGITS[d]
+  var r = 0
+  while r < 7
+    var bits = rows[r]
+    var c = 0
+    while c < 5
+      if ((bits >> (4 - c)) & 1) != 0
+        var s0 = c
+        while c < 5 && ((bits >> (4 - c)) & 1) != 0
+          c = c + 1
+        end
+        cw_fill_rect(x + s0, y + r, c - s0, 1, col)
+      else
+        c = c + 1
+      end
+    end
+    r = r + 1
+  end
+end
+
 def draw_hud(glint)
-  # Ancient carved stone plaque, top-left: tiny HH:MM with blinking colon.
+  # Ancient carved stone plaque, top-left: bold carved HH:MM with blinking colon.
   cw_fill_rect(1, 0, 33, 10, C_PLAQUE)
   cw_fill_rect(1, 0, 33, 1, C_PLAQUE_LIGHT)
   cw_fill_rect(1, 0, 1, 10, C_PLAQUE_LIGHT)
   cw_fill_rect(1, 9, 33, 1, C_PLAQUE_DARK)
   cw_fill_rect(33, 0, 1, 10, C_PLAQUE_DARK)
-  var hh = string.format("%02d", cw_hour())
-  var mm = string.format("%02d", cw_minute())
+  var hh = cw_hour()
+  var mm = cw_minute()
+  draw_jr_digit(4, 2, int(hh / 10), C_TIME)
+  draw_jr_digit(10, 2, hh % 10, C_TIME)
   var colon_col = C_COLON
   if (cw_second() % 2) != 0
     colon_col = C_COLON_DIM
   end
-  cw_text(3, 2, hh, C_TIME, 1)
-  cw_text(15, 2, ":", colon_col, 1)
-  cw_text(21, 2, mm, C_TIME, 1)
+  cw_fill_rect(16, 3, 2, 2, colon_col)
+  cw_fill_rect(16, 6, 2, 2, colon_col)
+  draw_jr_digit(19, 2, int(mm / 10), C_TIME)
+  draw_jr_digit(25, 2, mm % 10, C_TIME)
 
   # Tiny gold-sack icon top-right (glints on pickup).
   cw_fill_rect(56, 1, 8, 9, C_CANOPY_DARK)

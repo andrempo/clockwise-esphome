@@ -294,16 +294,94 @@ def draw_burst(cx, cy, pct)
   cw_pixel(cx + r - 1, cy + r - 1, YELLOW)
 end
 
+# Bold 5x7 RPG pixel digits for the dialogue-box clock line.
+var PB_DIGITS = [
+  [31, 27, 27, 27, 27, 27, 31],   # 0
+  [ 6, 14,  6,  6,  6,  6, 15],   # 1
+  [31,  3,  3, 31, 24, 24, 31],   # 2
+  [31,  3,  3, 31,  3,  3, 31],   # 3
+  [27, 27, 27, 31,  3,  3,  3],   # 4
+  [31, 24, 24, 31,  3,  3, 31],   # 5
+  [31, 24, 24, 31, 27, 27, 31],   # 6
+  [31,  3,  3,  6,  6, 12, 12],   # 7
+  [31, 27, 27, 31, 27, 27, 31],   # 8
+  [31, 27, 27, 31,  3,  3, 31]    # 9
+]
+
+def draw_pb_digit(x, y, d, col)
+  var rows = PB_DIGITS[d]
+  var r = 0
+  while r < 7
+    var bits = rows[r]
+    var c = 0
+    while c < 5
+      if ((bits >> (4 - c)) & 1) != 0
+        var s0 = c
+        while c < 5 && ((bits >> (4 - c)) & 1) != 0
+          c = c + 1
+        end
+        cw_fill_rect(x + s0, y + r, c - s0, 1, col)
+      else
+        c = c + 1
+      end
+    end
+    r = r + 1
+  end
+end
+
+def draw_pb_label_char(x, y, rows, col)
+  var r = 0
+  while r < 5
+    var bits = rows[r]
+    var c = 0
+    while c < 3
+      if ((bits >> (2 - c)) & 1) != 0
+        cw_pixel(x + c, y + r, col)
+      end
+      c = c + 1
+    end
+    r = r + 1
+  end
+end
+
+def draw_pb_clock_icon(x, y, col)
+  cw_fill_rect(x + 2, y, 3, 1, col)
+  cw_pixel(x + 1, y + 1, col)
+  cw_pixel(x + 5, y + 1, col)
+  cw_pixel(x, y + 2, col)
+  cw_pixel(x + 3, y + 2, col)
+  cw_pixel(x + 6, y + 2, col)
+  cw_pixel(x, y + 3, col)
+  cw_pixel(x + 3, y + 3, col)
+  cw_pixel(x + 4, y + 3, col)
+  cw_pixel(x + 6, y + 3, col)
+  cw_pixel(x, y + 4, col)
+  cw_pixel(x + 6, y + 4, col)
+  cw_pixel(x + 1, y + 5, col)
+  cw_pixel(x + 5, y + 5, col)
+  cw_fill_rect(x + 2, y + 6, 3, 1, col)
+end
+
 def draw_dialogue(t, phase, pt, hh, mm)
   # Bordered RPG text box across the bottom (y=40..63).
   cw_fill_rect(0, 40, 64, 24, INK)
   cw_fill_rect(1, 41, 62, 22, BOX_BG)
-  # Small integrated clock with blinking colon.
-  var ts = string.format("TIME %02d:%02d", hh, mm)
-  cw_text(3, 43, ts, INK, 1)
-  if int(t / 500) % 2 != 0
-    cw_fill_rect(45, 43, 5, 7, BOX_BG)
+
+  # Designed clock status line: clock icon + TIME label + bold HH:MM.
+  draw_pb_clock_icon(3, 43, INK)
+  draw_pb_label_char(12, 44, [7, 2, 2, 2, 2], INK)   # T
+  draw_pb_label_char(16, 44, [7, 2, 2, 2, 7], INK)   # I
+  draw_pb_label_char(20, 44, [5, 7, 7, 5, 5], INK)   # M
+  draw_pb_label_char(24, 44, [7, 4, 6, 4, 7], INK)   # E
+  draw_pb_digit(29, 43, int(hh / 10), INK)
+  draw_pb_digit(35, 43, hh % 10, INK)
+  if int(t / 500) % 2 == 0
+    cw_fill_rect(41, 44, 2, 2, INK)
+    cw_fill_rect(41, 47, 2, 2, INK)
   end
+  draw_pb_digit(44, 43, int(mm / 10), INK)
+  draw_pb_digit(50, 43, mm % 10, INK)
+
   # Typewriter battle message with blinking block cursor.
   var msg = MSGS[phase]
   var mlen = size(msg)

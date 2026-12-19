@@ -98,10 +98,10 @@ end
 
 def setup()
   pal = build_palette()
-  clock_bg = rgb(3, 4, 14)
-  clock_border = rgb(38, 44, 108)
-  clock_text = rgb(255, 244, 224)
-  bar_bg = rgb(18, 24, 62)
+  clock_bg = rgb(3, 6, 18)
+  clock_border = rgb(56, 96, 158)
+  clock_text = rgb(232, 246, 255)
+  bar_bg = rgb(18, 38, 72)
   bar_fill = rgb(0, 215, 224)
 
   # Cosine LUT (64 entries = one full turn); cosine is all curl needs.
@@ -165,17 +165,79 @@ def setup()
   cw_clear(pal[0])
 end
 
+# Slim 3x7 technical digits for the airy wind clock capsule.
+var WIND_DIGITS = [
+  [7, 5, 5, 5, 5, 5, 7],   # 0
+  [2, 6, 2, 2, 2, 2, 7],   # 1
+  [7, 1, 1, 2, 4, 4, 7],   # 2
+  [7, 1, 1, 3, 1, 1, 7],   # 3
+  [5, 5, 5, 7, 1, 1, 1],   # 4
+  [7, 4, 4, 7, 1, 1, 7],   # 5
+  [7, 4, 4, 7, 5, 5, 7],   # 6
+  [7, 1, 1, 2, 2, 2, 2],   # 7
+  [7, 5, 5, 7, 5, 5, 7],   # 8
+  [7, 5, 5, 7, 1, 1, 7]    # 9
+]
+
+def draw_wind_digit(x, y, d, col, shadow)
+  var rows = WIND_DIGITS[d]
+  var r = 0
+  while r < 7
+    var bits = rows[r]
+    var c = 0
+    while c < 3
+      if ((bits >> (2 - c)) & 1) != 0
+        cw_pixel(x + c + 1, y + r + 1, shadow)
+      end
+      c = c + 1
+    end
+    c = 0
+    while c < 3
+      if ((bits >> (2 - c)) & 1) != 0
+        cw_pixel(x + c, y + r, col)
+      end
+      c = c + 1
+    end
+    r = r + 1
+  end
+end
+
 def draw_clock(now)
-  # Compact opaque clock card centered near the top (x 13..50, y 2..13).
-  cw_fill_rect(13, 2, 38, 12, clock_bg)
-  cw_frame_rect(13, 2, 38, 12, clock_border)
-  cw_text(17, 4, string.format("%02d:%02d", cw_hour(), cw_minute()), clock_text, 1)
-  # Thin seconds progress accent along the bottom inside the card.
-  cw_fill_rect(17, 11, 30, 1, bar_bg)
+  # Sleek chamfered capsule centered near the top (x 16..47, y 2..13).
+  cw_fill_rect(18, 2, 28, 1, clock_bg)
+  cw_fill_rect(17, 3, 30, 1, clock_bg)
+  cw_fill_rect(16, 4, 32, 8, clock_bg)
+  cw_fill_rect(17, 12, 30, 1, clock_bg)
+  cw_fill_rect(18, 13, 28, 1, clock_bg)
+  cw_fill_rect(18, 2, 28, 1, clock_border)
+  cw_fill_rect(18, 13, 28, 1, clock_border)
+  cw_pixel(17, 3, clock_border)
+  cw_pixel(46, 3, clock_border)
+  cw_fill_rect(16, 4, 1, 8, clock_border)
+  cw_fill_rect(47, 4, 1, 8, clock_border)
+  cw_pixel(17, 12, clock_border)
+  cw_pixel(46, 12, clock_border)
+
+  var shadow = rgb(18, 46, 88)
+  var hh = cw_hour()
+  var mm = cw_minute()
+  draw_wind_digit(21, 4, int(hh / 10), clock_text, shadow)
+  draw_wind_digit(26, 4, hh % 10, clock_text, shadow)
+  var ccol = bar_bg
+  if (now % 1000) < 500
+    ccol = bar_fill
+  end
+  cw_fill_rect(31, 5, 2, 2, ccol)
+  cw_fill_rect(31, 8, 2, 2, ccol)
+  draw_wind_digit(35, 4, int(mm / 10), clock_text, shadow)
+  draw_wind_digit(40, 4, mm % 10, clock_text, shadow)
+
+  # Thin cyan seconds progress accent along the bottom inside the capsule.
+  cw_fill_rect(20, 12, 24, 1, bar_bg)
   var sec = cw_second()
-  var fill = int(sec * 30 / 60)
+  var fill = int(sec * 24 / 60)
   if fill > 0
-    cw_fill_rect(17, 11, fill, 1, bar_fill)
+    cw_fill_rect(20, 12, fill, 1, bar_fill)
   end
 end
 

@@ -243,10 +243,41 @@ def draw_platform(daylight, lamp_on)
   end
 end
 
+# Chunky 3x5 arcade digits rendered as 2x2 LED dots (1px gap, pitch 3).
+var LED_DIGITS = [
+  [7, 5, 5, 5, 7],   # 0
+  [2, 6, 2, 2, 7],   # 1
+  [7, 1, 7, 4, 7],   # 2
+  [7, 1, 7, 1, 7],   # 3
+  [5, 5, 7, 1, 1],   # 4
+  [7, 4, 7, 1, 7],   # 5
+  [7, 4, 7, 5, 7],   # 6
+  [7, 1, 1, 1, 1],   # 7
+  [7, 5, 7, 5, 7],   # 8
+  [7, 5, 7, 1, 7]    # 9
+]
+
+def draw_led_digit(col0, d, on_col)
+  var rows = LED_DIGITS[d]
+  var r = 0
+  while r < 5
+    var bits = rows[r]
+    var c = 0
+    while c < 3
+      if ((bits >> (2 - c)) & 1) != 0
+        cw_fill_rect(4 + (col0 + c) * 3, 8 + r * 3, 2, 2, on_col)
+      end
+      c = c + 1
+    end
+    r = r + 1
+  end
+end
+
 def draw_board(hh, mm, ss)
   var outer = cw_rgb(26, 38, 38)
   var inner = cw_rgb(14, 12, 10)
-  var amber = cw_rgb(255, 172, 36)
+  var amber = cw_rgb(255, 184, 48)
+  var led_off = cw_rgb(28, 16, 6)
 
   # Hanger rods
   cw_fill_rect(6, 3, 2, 2, outer)
@@ -266,12 +297,26 @@ def draw_board(hh, mm, ss)
   cw_pixel(1, 23, cw_rgb(120, 92, 40))
   cw_pixel(62, 23, cw_rgb(120, 92, 40))
 
-  # HH:MM on the built-in 5x7 font, 2x scale (60px wide, opaque bg)
-  var text = cw_clock_text(" ")
-  if ss % 2 == 0
-    text = cw_clock_text()
+  # Unlit LED matrix dots (2x2, pitch 3px): 19 columns x 5 rows.
+  var col = 0
+  while col < 19
+    var row = 0
+    while row < 5
+      cw_fill_rect(4 + col * 3, 8 + row * 3, 2, 2, led_off)
+      row = row + 1
+    end
+    col = col + 1
   end
-  cw_text(2, 8, text, amber, 2, inner)
+
+  # Amber dot-matrix HH:MM: three dot-columns per digit, colon on dot col 9.
+  draw_led_digit(1, int(hh / 10), amber)
+  draw_led_digit(5, hh % 10, amber)
+  if ss % 2 == 0
+    cw_fill_rect(31, 11, 2, 2, amber)
+    cw_fill_rect(31, 17, 2, 2, amber)
+  end
+  draw_led_digit(11, int(mm / 10), amber)
+  draw_led_digit(15, mm % 10, amber)
 end
 
 def draw_wheel(cx, cy, r, phase)

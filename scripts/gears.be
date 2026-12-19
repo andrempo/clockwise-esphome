@@ -179,22 +179,44 @@ def draw_pendulum(sec_f)
   cw_pixel(bx + 1, by + 1, C_COPPER_DK)
 end
 
+def draw_thick_hand(cx, cy, ex, ey, col)
+  # 2px-thick watch hand with a dark drop shadow for contrast on the dial.
+  var dx = ex - cx
+  var dy = ey - cy
+  if dx < 0
+    dx = -dx
+  end
+  if dy < 0
+    dy = -dy
+  end
+  var ox = 1
+  var oy = 0
+  if dx > dy
+    ox = 0
+    oy = 1
+  end
+  cw_line(cx + 1, cy + 1, ex + 1, ey + 1, C_BG_DARK)
+  cw_line(cx + ox + 1, cy + oy + 1, ex + ox + 1, ey + oy + 1, C_BG_DARK)
+  cw_line(cx, cy, ex, ey, col)
+  cw_line(cx + ox, cy + oy, ex + ox, ey + oy, col)
+end
+
 def draw_hands(cx, cy, hour_ang, min_ang, sec_ang)
   var ia = int(math.floor(hour_ang + 0.5)) % 360
   if ia < 0
     ia = ia + 360
   end
-  cw_line(cx, cy,
-    cx + round_i(COS_T[ia] * 4.0),
-    cy + round_i(SIN_T[ia] * 4.0), C_HAND_HOUR)
+  var hx = cx + round_i(COS_T[ia] * 4.0)
+  var hy = cy + round_i(SIN_T[ia] * 4.0)
+  draw_thick_hand(cx, cy, hx, hy, C_HAND_HOUR)
 
   ia = int(math.floor(min_ang + 0.5)) % 360
   if ia < 0
     ia = ia + 360
   end
-  cw_line(cx, cy,
-    cx + round_i(COS_T[ia] * 6.0),
-    cy + round_i(SIN_T[ia] * 6.0), C_HAND)
+  var mx = cx + round_i(COS_T[ia] * 6.0)
+  var my = cy + round_i(SIN_T[ia] * 6.0)
+  draw_thick_hand(cx, cy, mx, my, C_HAND)
 
   ia = int(math.floor(sec_ang + 0.5)) % 360
   if ia < 0
@@ -204,10 +226,12 @@ def draw_hands(cx, cy, hour_ang, min_ang, sec_ang)
   var sa = SIN_T[ia]
   var tx = cx + round_i(ca * 7.0)
   var ty = cy + round_i(sa * 7.0)
+  var bx = cx - round_i(ca * 2.5)
+  var by = cy - round_i(sa * 2.5)
+  cw_line(cx + 1, cy + 1, tx + 1, ty + 1, C_BG_DARK)
+  cw_line(cx + 1, cy + 1, bx + 1, by + 1, C_BG_DARK)
   cw_line(cx, cy, tx, ty, C_HAND_SEC)
-  cw_line(cx, cy,
-    cx - round_i(ca * 2.5),
-    cy - round_i(sa * 2.5), C_HAND_SEC)
+  cw_line(cx, cy, bx, by, C_HAND_SEC)
   cw_pixel(tx, ty, C_GLOW)
 end
 
@@ -232,9 +256,13 @@ def draw_dial(ring_ang, hour_ang, min_ang, sec_ang)
     cw_line(x0, y0, x1, y1, C_BRASS_HI)
     k = k + 1
   end
-  # Dark dial face and bright inner bezel.
+  # Dark enamel dial face, bright inner bezel and a tiny upper-left crystal glint.
   cw_fill_circle(cx, cy, 7, C_DIAL)
+  cw_fill_circle(cx, cy, 5, C_BG_DARK)
   cw_circle(cx, cy, 7, C_BRASS_HI)
+  cw_pixel(cx - 4, cy - 4, C_BRASS_HI)
+  cw_pixel(cx - 5, cy - 2, C_BRASS)
+  cw_pixel(cx - 2, cy - 5, C_BRASS)
   # Hour markers.
   var m = 0
   while m < size(MARKERS)

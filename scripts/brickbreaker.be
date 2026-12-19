@@ -302,17 +302,98 @@ def draw_ball()
   cw_fill_rect(bx, by, BALL_SIZE, BALL_SIZE, C_BALL)
 end
 
+# Chunky arcade score digits (6x8, 2px strokes) for the top HUD.
+var BB_DIGITS = [
+  [30, 51, 51, 51, 51, 51, 51, 30],   # 0
+  [12, 28, 12, 12, 12, 12, 12, 30],   # 1
+  [30, 51,  3,  6, 12, 24, 48, 63],   # 2
+  [30, 51,  3, 14,  3,  3, 51, 30],   # 3
+  [ 6, 14, 30, 54, 63,  6,  6,  6],   # 4
+  [63, 48, 48, 62,  3,  3, 51, 30],   # 5
+  [30, 51, 48, 62, 51, 51, 51, 30],   # 6
+  [63,  3,  6,  6, 12, 12, 12, 12],   # 7
+  [30, 51, 51, 30, 51, 51, 51, 30],   # 8
+  [30, 51, 51, 51, 31,  3, 51, 30]    # 9
+]
+
+def draw_bb_digit(x, y, d, col, shadow)
+  var rows = BB_DIGITS[d]
+  var r = 0
+  while r < 8
+    var bits = rows[r]
+    var c = 0
+    while c < 6
+      if ((bits >> (5 - c)) & 1) != 0
+        var s0 = c
+        while c < 6 && ((bits >> (5 - c)) & 1) != 0
+          c = c + 1
+        end
+        cw_fill_rect(x + s0 + 1, y + r + 1, c - s0, 1, shadow)
+      else
+        c = c + 1
+      end
+    end
+    c = 0
+    while c < 6
+      if ((bits >> (5 - c)) & 1) != 0
+        var m0 = c
+        while c < 6 && ((bits >> (5 - c)) & 1) != 0
+          c = c + 1
+        end
+        cw_fill_rect(x + m0, y + r, c - m0, 1, col)
+      else
+        c = c + 1
+      end
+    end
+    r = r + 1
+  end
+end
+
+def draw_tiny_label_char(x, y, rows, col)
+  var r = 0
+  while r < 5
+    var bits = rows[r]
+    var c = 0
+    while c < 3
+      if ((bits >> (2 - c)) & 1) != 0
+        cw_pixel(x + c, y + r, col)
+      end
+      c = c + 1
+    end
+    r = r + 1
+  end
+end
+
 def draw_time()
   var hh = cw_hour()
   var mm = cw_minute()
   var ss = cw_second()
-  cw_text(3, 2, string.format("%02d", hh), C_CLOCK, 2)
-  cw_text(39, 2, string.format("%02d", mm), C_CLOCK, 2)
+  var shadow = cw_rgb(124, 46, 8)
+  var label = cw_rgb(255, 168, 52)
+
+  # Tiny "SCORE" marquee above the digits.
+  draw_tiny_label_char(23, 1, [3, 4, 2, 1, 6], label)   # S
+  draw_tiny_label_char(27, 1, [3, 4, 4, 4, 3], label)   # C
+  draw_tiny_label_char(31, 1, [2, 5, 5, 5, 2], label)   # O
+  draw_tiny_label_char(35, 1, [6, 5, 6, 5, 5], label)   # R
+  draw_tiny_label_char(39, 1, [7, 4, 6, 4, 7], label)   # E
+
+  var h1 = int(hh / 10)
+  var h2 = hh % 10
+  var m1 = int(mm / 10)
+  var m2 = mm % 10
+  draw_bb_digit(17, 7, h1, C_CLOCK, shadow)
+  draw_bb_digit(24, 7, h2, C_CLOCK, shadow)
   if (ss % 2) == 0
-    cw_text(27, 2, ":", C_COLON, 2)
+    cw_fill_rect(31, 8, 2, 2, C_COLON)
+    cw_fill_rect(31, 12, 2, 2, C_COLON)
   else
-    cw_text(27, 2, ":", C_COLON_DIM, 2)
+    cw_fill_rect(31, 8, 2, 2, C_COLON_DIM)
+    cw_fill_rect(31, 12, 2, 2, C_COLON_DIM)
   end
+  draw_bb_digit(34, 7, m1, C_CLOCK, shadow)
+  draw_bb_digit(41, 7, m2, C_CLOCK, shadow)
+
   # Seconds progress bar between the clock and the playfield.
   cw_fill_rect(2, 16, 60, 1, C_BAR_BG)
   if ss > 0

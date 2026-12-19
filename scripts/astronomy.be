@@ -301,6 +301,53 @@ def draw_sparkle(cx, cy)
   cw_pixel(cx, cy + 1, d)
 end
 
+# Bold 5x7 gilded digits for the celestial time band.
+var ASTRO_DIGITS = [
+  [31, 27, 27, 27, 27, 27, 31],   # 0
+  [ 6, 14,  6,  6,  6,  6, 15],   # 1
+  [31,  3,  3, 31, 24, 24, 31],   # 2
+  [31,  3,  3, 31,  3,  3, 31],   # 3
+  [27, 27, 27, 31,  3,  3,  3],   # 4
+  [31, 24, 24, 31,  3,  3, 31],   # 5
+  [31, 24, 24, 31, 27, 27, 31],   # 6
+  [31,  3,  3,  6,  6, 12, 12],   # 7
+  [31, 27, 27, 31, 27, 27, 31],   # 8
+  [31, 27, 27, 31,  3,  3, 31]    # 9
+]
+
+def draw_astro_digit(x, y, d, col, shadow)
+  var rows = ASTRO_DIGITS[d]
+  var r = 0
+  while r < 7
+    var bits = rows[r]
+    var c = 0
+    while c < 5
+      if ((bits >> (4 - c)) & 1) != 0
+        var s0 = c
+        while c < 5 && ((bits >> (4 - c)) & 1) != 0
+          c = c + 1
+        end
+        cw_fill_rect(x + s0 + 1, y + r + 1, c - s0, 1, shadow)
+      else
+        c = c + 1
+      end
+    end
+    c = 0
+    while c < 5
+      if ((bits >> (4 - c)) & 1) != 0
+        var m0 = c
+        while c < 5 && ((bits >> (4 - c)) & 1) != 0
+          c = c + 1
+        end
+        cw_fill_rect(x + m0, y + r, c - m0, 1, col)
+      else
+        c = c + 1
+      end
+    end
+    r = r + 1
+  end
+end
+
 def draw_time_panel(hh, mm, ss)
   var y = 0
   while y < 9
@@ -312,11 +359,18 @@ def draw_time_panel(hh, mm, ss)
   draw_sparkle(9, 4)
   draw_sparkle(54, 4)
 
-  var text = cw_clock_text()
-  if ss % 2 != 0
-    text = cw_clock_text(" ")
+  var gold = cw_rgb(236, 218, 168)
+  var shadow = cw_rgb(84, 66, 38)
+  draw_astro_digit(19, 1, int(hh / 10), gold, shadow)
+  draw_astro_digit(25, 1, hh % 10, gold, shadow)
+  var ccol = cw_rgb(96, 78, 48)
+  if ss % 2 == 0
+    ccol = gold
   end
-  cw_text(17, 1, text, cw_rgb(224, 205, 156), 1)
+  cw_fill_rect(31, 2, 2, 2, ccol)
+  cw_fill_rect(31, 5, 2, 2, ccol)
+  draw_astro_digit(34, 1, int(mm / 10), gold, shadow)
+  draw_astro_digit(40, 1, mm % 10, gold, shadow)
 end
 
 def moon_phase(hours)

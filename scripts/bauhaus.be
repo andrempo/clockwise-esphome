@@ -231,8 +231,10 @@ def update()
     i = i + 1
   end
 
-  # Small placard block carrying the time, integrated as a geometric tile.
-  cw_fill_rect(2, 3, 35, 14, fg)
+  # Small placard block carrying the time, integrated as a geometric tile:
+  # padded cream/ink tile with an offset color block (Bauhaus print shadow).
+  cw_fill_rect(3, 4, 37, 16, c1)
+  cw_fill_rect(1, 2, 37, 16, fg)
   draw_digit(DIGIT_X[0], DIGIT_Y, int(h / 10), bg)
   draw_digit(DIGIT_X[1], DIGIT_Y, h % 10, bg)
   draw_digit(DIGIT_X[2], DIGIT_Y, int(m / 10), bg)

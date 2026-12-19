@@ -446,6 +446,43 @@ def draw_car(cx, top, brake_on)
   cw_fill_rect(cx - 8, top + 10, 17, 1, cw_rgb(22, 22, 30))
 end
 
+# Seven-segment dashboard timer glyphs for the racing HUD.
+# Segment bit order: a=1, b=2, c=4, d=8, e=16, f=32, g=64.
+var SEG_DIGITS = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111]
+var SEG_RECTS = [
+  [1, 0, 4, 1], [5, 1, 1, 3], [5, 5, 1, 3], [1, 8, 4, 1],
+  [0, 5, 1, 3], [0, 1, 1, 3], [1, 4, 4, 1]
+]
+
+def draw_seg_digit(x, y, d, on_col, off_col)
+  var mask = SEG_DIGITS[d]
+  var s = 0
+  while s < 7
+    var r = SEG_RECTS[s]
+    var col = off_col
+    if (mask & (1 << s)) != 0
+      col = on_col
+    end
+    cw_fill_rect(x + r[0], y + r[1], r[2], r[3], col)
+    s = s + 1
+  end
+end
+
+def draw_mini_glyph(x, y, rows, col)
+  var r = 0
+  while r < 5
+    var bits = rows[r]
+    var c = 0
+    while c < 3
+      if ((bits >> (2 - c)) & 1) != 0
+        cw_pixel(x + c, y + r, col)
+      end
+      c = c + 1
+    end
+    r = r + 1
+  end
+end
+
 def draw_hud(now)
   var ss = cw_second()
   var hh = cw_hour()
@@ -456,6 +493,7 @@ def draw_hud(now)
   var bar_hi = cw_rgb(28, 30, 58)
   var yellow = cw_rgb(255, 216, 64)
   var red = cw_rgb(224, 44, 36)
+  var off_seg = cw_rgb(48, 30, 16)
 
   cw_fill_rect(0, 0, 64, HUD_H, bar)
   cw_fill_rect(0, 1, 64, 1, bar_hi)
@@ -467,13 +505,47 @@ def draw_hud(now)
   cw_pixel(1, HUD_H - 3, yellow)
   cw_pixel(62, HUD_H - 3, yellow)
 
-  # Compact HH:MM at 1x scale (30 px wide), centered; colon blinks each second.
-  var text = cw_clock_text(" ")
-  if ss % 2 == 0
-    text = cw_clock_text()
+  # "TIME" dash label on the left
+  var label_col = cw_rgb(255, 152, 56)
+  draw_mini_glyph(1, 3, [7, 2, 2, 2, 2], label_col)    # T
+  draw_mini_glyph(5, 3, [7, 2, 2, 2, 7], label_col)    # I
+  draw_mini_glyph(9, 3, [5, 7, 7, 5, 5], label_col)    # M
+  draw_mini_glyph(13, 3, [7, 4, 6, 4, 7], label_col)   # E
+
+  # Digital racing timer HH:MM centered in the bar
+  var x = 17
+  var d0 = int(hh / 10)
+  var d1 = hh % 10
+  var d2 = int(mm / 10)
+  var d3 = mm % 10
+  draw_seg_digit(x, 1, d0, yellow, off_seg)
+  draw_seg_digit(x + 7, 1, d1, yellow, off_seg)
+  # colon: two 2x2 blocks, blinking
+  var colon_on = (ss % 2) == 0
+  var ccol = off_seg
+  if colon_on
+    ccol = yellow
   end
-  cw_text(18, 3, text, cw_rgb(80, 54, 8), 1, bar)
-  cw_text(17, 2, text, yellow, 1, bar)
+  cw_fill_rect(31, 3, 2, 2, ccol)
+  cw_fill_rect(31, 6, 2, 2, ccol)
+  draw_seg_digit(x + 17, 1, d2, yellow, off_seg)
+  draw_seg_digit(x + 24, 1, d3, yellow, off_seg)
+
+  # Tiny checkered flag at right
+  var pole = cw_rgb(140, 146, 168)
+  var flag_w = 0xFFFE
+  var flag_d = cw_rgb(24, 26, 44)
+  cw_fill_rect(53, 1, 1, 9, pole)
+  cw_fill_rect(54, 1, 1, 1, flag_w)
+  cw_fill_rect(55, 2, 2, 2, flag_w)
+  cw_fill_rect(57, 2, 2, 2, flag_d)
+  cw_fill_rect(59, 2, 2, 2, flag_w)
+  cw_fill_rect(55, 4, 2, 2, flag_d)
+  cw_fill_rect(57, 4, 2, 2, flag_w)
+  cw_fill_rect(59, 4, 2, 2, flag_d)
+  cw_fill_rect(55, 6, 2, 2, flag_w)
+  cw_fill_rect(57, 6, 2, 2, flag_d)
+  cw_fill_rect(59, 6, 2, 2, flag_w)
 end
 
 def draw_dashboard(now)

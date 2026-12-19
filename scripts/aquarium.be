@@ -311,8 +311,54 @@ def draw_sign()
   cw_pixel(34, 2, WOOD_HI)
 end
 
+# Bold 5x7 aquarium-sign digits (warm amber on the dark teal plaque).
+var AQ_DIGITS = [
+  [31, 27, 27, 27, 27, 27, 31],   # 0
+  [ 6, 14,  6,  6,  6,  6, 15],   # 1
+  [31,  3,  3, 31, 24, 24, 31],   # 2
+  [31,  3,  3, 31,  3,  3, 31],   # 3
+  [27, 27, 27, 31,  3,  3,  3],   # 4
+  [31, 24, 24, 31,  3,  3, 31],   # 5
+  [31, 24, 24, 31, 27, 27, 31],   # 6
+  [31,  3,  3,  6,  6, 12, 12],   # 7
+  [31, 27, 27, 31, 27, 27, 31],   # 8
+  [31, 27, 27, 31,  3,  3, 31]    # 9
+]
+
+def draw_aq_digit(x, y, d, col)
+  var rows = AQ_DIGITS[d]
+  var r = 0
+  while r < 7
+    var bits = rows[r]
+    var c = 0
+    while c < 5
+      if ((bits >> (4 - c)) & 1) != 0
+        var s0 = c
+        while c < 5 && ((bits >> (4 - c)) & 1) != 0
+          c = c + 1
+        end
+        cw_fill_rect(x + s0, y + r, c - s0, 1, col)
+      else
+        c = c + 1
+      end
+    end
+    r = r + 1
+  end
+end
+
 def draw_clock()
-  cw_text(4, 3, cw_clock_text(), TEXT_COL, 1, PANEL)
+  var hh = cw_hour()
+  var mm = cw_minute()
+  draw_aq_digit(5, 3, int(hh / 10), TEXT_COL)
+  draw_aq_digit(11, 3, hh % 10, TEXT_COL)
+  var ccol = cw_rgb(112, 88, 42)
+  if (cw_millis() % 1000) < 500
+    ccol = TEXT_COL
+  end
+  cw_fill_rect(17, 4, 2, 2, ccol)
+  cw_fill_rect(17, 7, 2, 2, ccol)
+  draw_aq_digit(20, 3, int(mm / 10), TEXT_COL)
+  draw_aq_digit(26, 3, mm % 10, TEXT_COL)
 end
 
 def draw_fishes(now, t_s)

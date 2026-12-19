@@ -154,7 +154,7 @@ def setup()
   pal = build_palette()
   lut = build_lut()
   clock_bg = rgb(3, 5, 16)
-  clock_border = rgb(116, 26, 76)
+  clock_border = rgb(252, 154, 90)
   clock_text = rgb(255, 238, 190)
 
   A = []
@@ -182,15 +182,82 @@ def setup()
   cw_clear(pal[0])
 end
 
-def draw_clock(now)
-  cw_fill_rect(1, 1, 34, 11, clock_bg)
-  cw_frame_rect(1, 1, 34, 11, clock_border)
-  var colon = ":"
-  if (now % 1000) >= 500
-    colon = " "
+# Bold 5x7 reef-plate digits for the chamfered tide-glass clock.
+var CORAL_DIGITS = [
+  [31, 27, 27, 27, 27, 27, 31],   # 0
+  [ 6, 14,  6,  6,  6,  6, 15],   # 1
+  [31,  3,  3, 31, 24, 24, 31],   # 2
+  [31,  3,  3, 31,  3,  3, 31],   # 3
+  [27, 27, 27, 31,  3,  3,  3],   # 4
+  [31, 24, 24, 31,  3,  3, 31],   # 5
+  [31, 24, 24, 31, 27, 27, 31],   # 6
+  [31,  3,  3,  6,  6, 12, 12],   # 7
+  [31, 27, 27, 31, 27, 27, 31],   # 8
+  [31, 27, 27, 31,  3,  3, 31]    # 9
+]
+
+def draw_coral_digit(x, y, d, col, shadow)
+  var rows = CORAL_DIGITS[d]
+  var r = 0
+  while r < 7
+    var bits = rows[r]
+    var c = 0
+    while c < 5
+      if ((bits >> (4 - c)) & 1) != 0
+        var s0 = c
+        while c < 5 && ((bits >> (4 - c)) & 1) != 0
+          c = c + 1
+        end
+        cw_fill_rect(x + s0 + 1, y + r + 1, c - s0, 1, shadow)
+      else
+        c = c + 1
+      end
+    end
+    c = 0
+    while c < 5
+      if ((bits >> (4 - c)) & 1) != 0
+        var m0 = c
+        while c < 5 && ((bits >> (4 - c)) & 1) != 0
+          c = c + 1
+        end
+        cw_fill_rect(x + m0, y + r, c - m0, 1, col)
+      else
+        c = c + 1
+      end
+    end
+    r = r + 1
   end
-  var text = string.format("%02d%s%02d", cw_hour(), colon, cw_minute())
-  cw_text(3, 3, text, clock_text, 1, clock_bg)
+end
+
+def draw_clock(now)
+  # Chamfered tide-glass plate (34x11, top-left) with warm coral/gold rim.
+  cw_fill_rect(3, 1, 30, 1, clock_bg)
+  cw_fill_rect(2, 2, 32, 1, clock_bg)
+  cw_fill_rect(1, 3, 34, 7, clock_bg)
+  cw_fill_rect(2, 10, 32, 1, clock_bg)
+  cw_fill_rect(3, 11, 30, 1, clock_bg)
+  cw_fill_rect(3, 1, 30, 1, clock_border)
+  cw_fill_rect(3, 11, 30, 1, clock_border)
+  cw_pixel(2, 2, clock_border)
+  cw_pixel(33, 2, clock_border)
+  cw_fill_rect(1, 3, 1, 7, clock_border)
+  cw_fill_rect(34, 3, 1, 7, clock_border)
+  cw_pixel(2, 10, clock_border)
+  cw_pixel(33, 10, clock_border)
+
+  var hh = cw_hour()
+  var mm = cw_minute()
+  var sh = cw_rgb(148, 36, 72)
+  draw_coral_digit(5, 3, int(hh / 10), clock_text, sh)
+  draw_coral_digit(11, 3, hh % 10, clock_text, sh)
+  var ccol = cw_rgb(136, 86, 60)
+  if (now % 1000) < 500
+    ccol = clock_text
+  end
+  cw_fill_rect(17, 4, 2, 2, ccol)
+  cw_fill_rect(17, 7, 2, 2, ccol)
+  draw_coral_digit(20, 3, int(mm / 10), clock_text, sh)
+  draw_coral_digit(26, 3, mm % 10, clock_text, sh)
 end
 
 def update()

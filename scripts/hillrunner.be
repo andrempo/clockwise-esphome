@@ -382,27 +382,88 @@ def draw_sparkle()
   end
 end
 
-def draw_hud(cur_hour, cur_minute, cur_second)
-  # small gold ring icon
-  cw_fill_rect(5, 2, 4, 1, GOLD_HI)
-  cw_fill_rect(4, 3, 1, 4, GOLD)
-  cw_fill_rect(9, 3, 1, 4, GOLD_DK)
-  cw_fill_rect(5, 7, 4, 1, GOLD_DK)
-  var hs = string.format("%02d", cur_hour)
-  var ms = string.format("%02d", cur_minute)
-  cw_text(13, 2, hs, HUD_SHADOW, 1)
-  cw_text(12, 1, hs, HUD_TIME, 1)
-  if (cur_second % 2) == 0
-    cw_text(25, 2, ":", HUD_SHADOW, 1)
-    cw_text(24, 1, ":", HUD_TIME, 1)
-  else
-    cw_text(24, 1, ":", GOLD_DK, 1)
+# 16-bit italic HUD digits: 6x8, 2px strokes, top three rows sheared right.
+var HUD_DIGITS = [
+  [30, 51, 51, 51, 51, 51, 51, 30],   # 0
+  [12, 28, 12, 12, 12, 12, 12, 30],   # 1
+  [30, 51,  3,  6, 12, 24, 48, 63],   # 2
+  [30, 51,  3, 14,  3,  3, 51, 30],   # 3
+  [ 6, 14, 30, 54, 63,  6,  6,  6],   # 4
+  [63, 48, 48, 62,  3,  3, 51, 30],   # 5
+  [30, 51, 48, 62, 51, 51, 51, 30],   # 6
+  [63,  3,  6,  6, 12, 12, 12, 12],   # 7
+  [30, 51, 51, 30, 51, 51, 51, 30],   # 8
+  [30, 51, 51, 51, 31,  3, 51, 30]    # 9
+]
+var HUD_X_ROWS = [17, 27, 14, 4, 14, 27, 17, 0]
+
+def draw_hud_glyph(x, y, rows, w, col, shadow)
+  var r = 0
+  var h = size(rows)
+  while r < h
+    var bits = rows[r]
+    var shift = 0
+    if r < 3
+      shift = 1
+    end
+    var c = 0
+    while c < w
+      if ((bits >> (w - 1 - c)) & 1) != 0
+        var s0 = c
+        while c < w && ((bits >> (w - 1 - c)) & 1) != 0
+          c = c + 1
+        end
+        cw_fill_rect(x + s0 + shift + 1, y + r + 1, c - s0, 1, shadow)
+      else
+        c = c + 1
+      end
+    end
+    c = 0
+    while c < w
+      if ((bits >> (w - 1 - c)) & 1) != 0
+        var m0 = c
+        while c < w && ((bits >> (w - 1 - c)) & 1) != 0
+          c = c + 1
+        end
+        cw_fill_rect(x + m0 + shift, y + r, c - m0, 1, col)
+      else
+        c = c + 1
+      end
+    end
+    r = r + 1
   end
-  cw_text(31, 2, ms, HUD_SHADOW, 1)
-  cw_text(30, 1, ms, HUD_TIME, 1)
-  var cs = string.format("x%02d", ring_count % 100)
-  cw_text(46, 2, cs, HUD_SHADOW, 1)
-  cw_text(45, 1, cs, HUD_COUNT, 1)
+end
+
+def draw_hud_digit(x, y, d, col, shadow)
+  draw_hud_glyph(x, y, HUD_DIGITS[d], 6, col, shadow)
+end
+
+def draw_hud(cur_hour, cur_minute, cur_second)
+  # bold italic HUD time: HH:MM with gold ring icon and "xNN" counter
+  cw_fill_rect(3, 1, 3, 1, GOLD_HI)
+  cw_fill_rect(2, 2, 2, 1, GOLD_HI)
+  cw_fill_rect(4, 2, 3, 1, GOLD)
+  cw_fill_rect(1, 3, 2, 3, GOLD)
+  cw_fill_rect(6, 3, 2, 3, GOLD_DK)
+  cw_fill_rect(2, 6, 3, 1, GOLD)
+  cw_fill_rect(5, 6, 2, 1, GOLD_DK)
+  cw_fill_rect(3, 7, 3, 1, GOLD_DK)
+
+  draw_hud_digit(9, 1, int(cur_hour / 10), HUD_TIME, HUD_SHADOW)
+  draw_hud_digit(16, 1, cur_hour % 10, HUD_TIME, HUD_SHADOW)
+  if (cur_second % 2) == 0
+    cw_fill_rect(26, 5, 2, 2, HUD_SHADOW)
+    cw_fill_rect(26, 8, 2, 2, HUD_SHADOW)
+    cw_fill_rect(25, 4, 2, 2, HUD_TIME)
+    cw_fill_rect(25, 7, 2, 2, HUD_TIME)
+  end
+  draw_hud_digit(28, 1, int(cur_minute / 10), HUD_TIME, HUD_SHADOW)
+  draw_hud_digit(35, 1, cur_minute % 10, HUD_TIME, HUD_SHADOW)
+
+  draw_hud_glyph(43, 1, HUD_X_ROWS, 5, HUD_COUNT, HUD_SHADOW)
+  var cnt = ring_count % 100
+  draw_hud_digit(49, 1, int(cnt / 10), HUD_COUNT, HUD_SHADOW)
+  draw_hud_digit(56, 1, cnt % 10, HUD_COUNT, HUD_SHADOW)
 end
 
 def setup()
