@@ -107,65 +107,66 @@ def setup()
   ]
 
   layouts = [
-    # L0: blue top band, red circle left, yellow block, dark circle right
+    # L0: thin top band, blue disc upper-right, red block left,
+    #     yellow ledge + dark focal disc, short bottom bar + red dot.
     [
-      [0, 0, 44, 12, 1],
-      [0, 14, 22, 22, 0],
-      [24, 10, 38, 24, 2],
-      [26, 36, 14, 14, 0],
-      [42, 34, 20, 20, 3],
-      [0, 55, 46, 9, 2],
-      [52, 55, 8, 8, 0],
+      [0, 0, 64, 5, 1],
+      [43, 8, 16, 16, 1],
+      [6, 21, 24, 27, 0],
+      [32, 22, 26, 14, 2],
+      [35, 33, 17, 17, 3],
+      [8, 55, 34, 8, 2],
+      [50, 53, 10, 10, 0],
     ],
-    # L1: circle right, blue vertical block left, offset bottom band
+    # L1: alternating vertical counterpoint with a lower-left dark disc.
     [
-      [12, 0, 52, 8, 2],
-      [42, 10, 22, 22, 0],
-      [2, 12, 22, 38, 1],
-      [22, 22, 16, 16, 0],
-      [24, 38, 14, 14, 2],
-      [16, 55, 48, 9, 0],
-      [2, 55, 8, 8, 1],
+      [0, 0, 64, 4, 0],
+      [44, 7, 16, 16, 2],
+      [42, 24, 18, 24, 1],
+      [6, 22, 26, 13, 0],
+      [8, 36, 20, 20, 3],
+      [10, 55, 32, 8, 0],
+      [50, 53, 10, 10, 1],
     ],
-    # L2: red block center, yellow vertical block right, blue circle left
+    # L2: low horizontal bars against an upright dark block.
     [
-      [0, 0, 64, 7, 1],
-      [2, 12, 14, 14, 3],
-      [16, 10, 30, 30, 0],
-      [46, 8, 18, 40, 2],
-      [4, 30, 14, 14, 1],
-      [0, 55, 48, 9, 1],
-      [54, 55, 8, 8, 2],
+      [0, 0, 64, 5, 2],
+      [46, 9, 14, 14, 1],
+      [4, 21, 30, 12, 0],
+      [38, 22, 22, 20, 3],
+      [20, 33, 18, 18, 2],
+      [6, 55, 36, 8, 1],
+      [48, 53, 10, 10, 2],
     ],
-    # L3: stacked red/blue blocks center, circles left and right
+    # L3: large circle-and-block balance with red heartbeat circle.
     [
-      [0, 0, 64, 6, 2],
-      [2, 12, 16, 16, 1],
-      [20, 12, 26, 14, 0],
-      [20, 28, 26, 21, 1],
-      [46, 30, 14, 14, 0],
-      [10, 55, 44, 9, 3],
-      [54, 55, 8, 8, 0],
+      [0, 0, 64, 4, 1],
+      [42, 8, 16, 16, 3],
+      [6, 21, 26, 15, 2],
+      [38, 24, 20, 26, 1],
+      [14, 34, 20, 20, 0],
+      [4, 55, 32, 8, 0],
+      [46, 53, 11, 11, 1],
     ],
-    # L4: dark center block with yellow circle focal point
+    # L4: airy asymmetric array with a yellow slab and ink block.
     [
-      [0, 0, 64, 7, 1],
-      [2, 14, 14, 14, 0],
-      [18, 10, 30, 40, 3],
-      [46, 18, 18, 18, 1],
-      [26, 20, 14, 14, 2],
-      [0, 55, 44, 9, 0],
-      [52, 55, 8, 8, 2],
+      [0, 0, 64, 5, 0],
+      [46, 8, 14, 14, 1],
+      [4, 21, 34, 11, 2],
+      [30, 34, 26, 16, 3],
+      [6, 34, 18, 18, 1],
+      [12, 55, 28, 8, 2],
+      [48, 53, 10, 10, 0],
     ],
-    # L5: two big circles, yellow block, blue square
+    # L5: rhythmic staggered blocks with a floating ink accent.
     [
-      [0, 0, 64, 7, 2],
-      [2, 12, 18, 18, 1],
-      [22, 10, 18, 32, 2],
-      [42, 12, 18, 18, 0],
-      [44, 32, 16, 16, 1],
-      [20, 55, 44, 9, 0],
-      [2, 55, 8, 8, 3],
+      [0, 0, 64, 5, 1],
+      [45, 8, 16, 16, 0],
+      [8, 21, 22, 28, 3],
+      [34, 24, 24, 12, 2],
+      [26, 35, 16, 16, 1],
+      [6, 55, 34, 8, 2],
+      [48, 53, 10, 10, 3],
     ],
   ]
   cw_clear(palettes[0][PL_BG])

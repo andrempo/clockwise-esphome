@@ -21,31 +21,31 @@ import string
 
 var GRID = 32
 var CELLS = 1024
-var NPART = 150
+var NPART = 100
 var PAL_SIZE = 64
 var LUT_SIZE = 64
 var LUT_MASK = 63
 
-# Trail fade per frame: value = (value * FADE_NUM) >> 8.
-var FADE_NUM = 224
+# Trail fade per frame: longer-lived trails turn scattered particles into
+# smooth aurora-like streamlines.
+var FADE_NUM = 244
 
 # Flow speed scale (blocks/sec per unit of streamfunction gradient).
-var VEL_SCALE = 2.8
+var VEL_SCALE = 2.4
 
-# Cyclic palette anchors: [position 0..1, r, g, b].
+# Curated aurora palette: deep indigo -> cobalt -> teal -> aqua -> ice
+# lavender -> white (no hot magenta/red speckle).
 var PAL_ANCHORS = [
-  [0.00, 2, 2, 10],
-  [0.10, 5, 8, 28],
-  [0.22, 10, 26, 86],
-  [0.36, 8, 78, 170],
-  [0.48, 0, 150, 214],
-  [0.58, 0, 215, 224],
-  [0.68, 70, 120, 250],
-  [0.77, 150, 70, 240],
-  [0.85, 214, 52, 224],
-  [0.92, 255, 72, 170],
-  [0.97, 255, 168, 140],
-  [1.00, 255, 244, 224],
+  [0.00, 2, 4, 14],
+  [0.12, 4, 10, 34],
+  [0.28, 8, 28, 88],
+  [0.44, 8, 82, 166],
+  [0.58, 0, 148, 204],
+  [0.70, 26, 206, 222],
+  [0.80, 116, 198, 244],
+  [0.89, 168, 162, 250],
+  [0.96, 232, 220, 255],
+  [1.00, 252, 250, 255],
 ]
 
 var trails = []
@@ -324,7 +324,8 @@ def update()
     while gx < GRID
       var tv = trails[pos]
       if tv > 0
-        var lev = tv >> 2
+        var qv = tv >> 2
+        var lev = (qv * qv) / 63
         if lev > 0
           cw_fill_rect(gx << 1, gy << 1, 2, 2, pal[lev])
         end

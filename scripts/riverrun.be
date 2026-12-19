@@ -611,52 +611,6 @@ def draw_particles()
 end
 
 # Bold 5x7 arcade score digits (2px vertical stems, solid bars).
-var RR_DIGITS = [
-  [31, 27, 27, 27, 27, 27, 31],   # 0
-  [ 6, 14,  6,  6,  6,  6, 15],   # 1
-  [31,  3,  3, 31, 24, 24, 31],   # 2
-  [31,  3,  3, 31,  3,  3, 31],   # 3
-  [27, 27, 27, 31,  3,  3,  3],   # 4
-  [31, 24, 24, 31,  3,  3, 31],   # 5
-  [31, 24, 24, 31, 27, 27, 31],   # 6
-  [31,  3,  3,  6,  6, 12, 12],   # 7
-  [31, 27, 27, 31, 27, 27, 31],   # 8
-  [31, 27, 27, 31,  3,  3, 31]    # 9
-]
-
-def draw_rr_digit(x, y, d, col, shadow)
-  var rows = RR_DIGITS[d]
-  var r = 0
-  while r < 7
-    var bits = rows[r]
-    var c = 0
-    while c < 5
-      if ((bits >> (4 - c)) & 1) != 0
-        var s0 = c
-        while c < 5 && ((bits >> (4 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + s0 + 1, y + r + 1, c - s0, 1, shadow)
-      else
-        c = c + 1
-      end
-    end
-    c = 0
-    while c < 5
-      if ((bits >> (4 - c)) & 1) != 0
-        var m0 = c
-        while c < 5 && ((bits >> (4 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + m0, y + r, c - m0, 1, col)
-      else
-        c = c + 1
-      end
-    end
-    r = r + 1
-  end
-end
-
 def draw_rr_label_char(x, y, rows, col)
   var r = 0
   while r < 5
@@ -703,16 +657,14 @@ def draw_hud(now)
   draw_rr_label_char(10, 2, [5, 7, 7, 5, 5], label_col)  # M
   draw_rr_label_char(14, 2, [7, 4, 6, 4, 7], label_col)  # E
 
-  draw_rr_digit(19, 1, int(hh / 10), C_CLOCK, C_CLOCK_SHADOW)
-  draw_rr_digit(25, 1, hh % 10, C_CLOCK, C_CLOCK_SHADOW)
+  cw_digits("arcade", 19, 1, hh, 2, C_CLOCK, C_CLOCK_SHADOW)
   var cc = C_CLOCK_DIM
   if ss % 2 == 0
     cc = C_CLOCK
   end
   cw_fill_rect(31, 2, 2, 2, cc)
   cw_fill_rect(31, 5, 2, 2, cc)
-  draw_rr_digit(34, 1, int(mm / 10), C_CLOCK, C_CLOCK_SHADOW)
-  draw_rr_digit(40, 1, mm % 10, C_CLOCK, C_CLOCK_SHADOW)
+  cw_digits("arcade", 34, 1, mm, 2, C_CLOCK, C_CLOCK_SHADOW)
 
   draw_rr_plane(54, 2)
 end

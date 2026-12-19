@@ -913,52 +913,6 @@ end
 # ============================================================
 # Clock HUD (bottom-right, bold 5x7 digits with blinking colon + shadow)
 # ============================================================
-var HOUSE_DIGITS = [
-  [31, 27, 27, 27, 27, 27, 31],   # 0
-  [ 6, 14,  6,  6,  6,  6, 15],   # 1
-  [31,  3,  3, 31, 24, 24, 31],   # 2
-  [31,  3,  3, 31,  3,  3, 31],   # 3
-  [27, 27, 27, 31,  3,  3,  3],   # 4
-  [31, 24, 24, 31,  3,  3, 31],   # 5
-  [31, 24, 24, 31, 27, 27, 31],   # 6
-  [31,  3,  3,  6,  6, 12, 12],   # 7
-  [31, 27, 27, 31, 27, 27, 31],   # 8
-  [31, 27, 27, 31,  3,  3, 31]    # 9
-]
-
-def draw_house_digit(x, y, d, col, shadow)
-  var rows = HOUSE_DIGITS[d]
-  var r = 0
-  while r < 7
-    var bits = rows[r]
-    var c = 0
-    while c < 5
-      if ((bits >> (4 - c)) & 1) != 0
-        var s0 = c
-        while c < 5 && ((bits >> (4 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + s0 + 1, y + r + 1, c - s0, 1, shadow)
-      else
-        c = c + 1
-      end
-    end
-    c = 0
-    while c < 5
-      if ((bits >> (4 - c)) & 1) != 0
-        var m0 = c
-        while c < 5 && ((bits >> (4 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + m0, y + r, c - m0, 1, col)
-      else
-        c = c + 1
-      end
-    end
-    r = r + 1
-  end
-end
-
 def draw_clock_digits(hour, minute, sky_color, now)
   var text_color = 0xE73C
   if hour >= 8 && hour < 17
@@ -966,16 +920,14 @@ def draw_clock_digits(hour, minute, sky_color, now)
   end
   var x = 36
   var y = 55
-  draw_house_digit(x, y, int(hour / 10), text_color, 0x0000)
-  draw_house_digit(x + 6, y, hour % 10, text_color, 0x0000)
+  cw_digits("arcade", x, y, hour, 2, text_color, 0x0000)
   var ccol = cw_scale_color(text_color, 0.38)
   if int(now / 1000) % 2 == 0
     ccol = text_color
   end
   cw_fill_rect(48, 56, 2, 2, ccol)
   cw_fill_rect(48, 59, 2, 2, ccol)
-  draw_house_digit(x + 15, y, int(minute / 10), text_color, 0x0000)
-  draw_house_digit(x + 21, y, minute % 10, text_color, 0x0000)
+  cw_digits("arcade", x + 15, y, minute, 2, text_color, 0x0000)
 end
 
 # ============================================================

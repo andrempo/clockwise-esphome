@@ -448,26 +448,6 @@ end
 
 # Seven-segment dashboard timer glyphs for the racing HUD.
 # Segment bit order: a=1, b=2, c=4, d=8, e=16, f=32, g=64.
-var SEG_DIGITS = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111]
-var SEG_RECTS = [
-  [1, 0, 4, 1], [5, 1, 1, 3], [5, 5, 1, 3], [1, 8, 4, 1],
-  [0, 5, 1, 3], [0, 1, 1, 3], [1, 4, 4, 1]
-]
-
-def draw_seg_digit(x, y, d, on_col, off_col)
-  var mask = SEG_DIGITS[d]
-  var s = 0
-  while s < 7
-    var r = SEG_RECTS[s]
-    var col = off_col
-    if (mask & (1 << s)) != 0
-      col = on_col
-    end
-    cw_fill_rect(x + r[0], y + r[1], r[2], r[3], col)
-    s = s + 1
-  end
-end
-
 def draw_mini_glyph(x, y, rows, col)
   var r = 0
   while r < 5
@@ -514,12 +494,7 @@ def draw_hud(now)
 
   # Digital racing timer HH:MM centered in the bar
   var x = 17
-  var d0 = int(hh / 10)
-  var d1 = hh % 10
-  var d2 = int(mm / 10)
-  var d3 = mm % 10
-  draw_seg_digit(x, 1, d0, yellow, off_seg)
-  draw_seg_digit(x + 7, 1, d1, yellow, off_seg)
+  cw_digits("seg_large", x, 1, hh, 2, yellow, off_seg)
   # colon: two 2x2 blocks, blinking
   var colon_on = (ss % 2) == 0
   var ccol = off_seg
@@ -528,8 +503,7 @@ def draw_hud(now)
   end
   cw_fill_rect(31, 3, 2, 2, ccol)
   cw_fill_rect(31, 6, 2, 2, ccol)
-  draw_seg_digit(x + 17, 1, d2, yellow, off_seg)
-  draw_seg_digit(x + 24, 1, d3, yellow, off_seg)
+  cw_digits("seg_large", x + 17, 1, mm, 2, yellow, off_seg)
 
   # Tiny checkered flag at right
   var pole = cw_rgb(140, 146, 168)

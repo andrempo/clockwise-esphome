@@ -244,35 +244,6 @@ def draw_platform(daylight, lamp_on)
 end
 
 # Chunky 3x5 arcade digits rendered as 2x2 LED dots (1px gap, pitch 3).
-var LED_DIGITS = [
-  [7, 5, 5, 5, 7],   # 0
-  [2, 6, 2, 2, 7],   # 1
-  [7, 1, 7, 4, 7],   # 2
-  [7, 1, 7, 1, 7],   # 3
-  [5, 5, 7, 1, 1],   # 4
-  [7, 4, 7, 1, 7],   # 5
-  [7, 4, 7, 5, 7],   # 6
-  [7, 1, 1, 1, 1],   # 7
-  [7, 5, 7, 5, 7],   # 8
-  [7, 5, 7, 1, 7]    # 9
-]
-
-def draw_led_digit(col0, d, on_col)
-  var rows = LED_DIGITS[d]
-  var r = 0
-  while r < 5
-    var bits = rows[r]
-    var c = 0
-    while c < 3
-      if ((bits >> (2 - c)) & 1) != 0
-        cw_fill_rect(4 + (col0 + c) * 3, 8 + r * 3, 2, 2, on_col)
-      end
-      c = c + 1
-    end
-    r = r + 1
-  end
-end
-
 def draw_board(hh, mm, ss)
   var outer = cw_rgb(26, 38, 38)
   var inner = cw_rgb(14, 12, 10)
@@ -309,14 +280,12 @@ def draw_board(hh, mm, ss)
   end
 
   # Amber dot-matrix HH:MM: three dot-columns per digit, colon on dot col 9.
-  draw_led_digit(1, int(hh / 10), amber)
-  draw_led_digit(5, hh % 10, amber)
+  cw_digits("led", 7, 8, hh, 2, amber)
   if ss % 2 == 0
     cw_fill_rect(31, 11, 2, 2, amber)
     cw_fill_rect(31, 17, 2, 2, amber)
   end
-  draw_led_digit(11, int(mm / 10), amber)
-  draw_led_digit(15, mm % 10, amber)
+  cw_digits("led", 37, 8, mm, 2, amber)
 end
 
 def draw_wheel(cx, cy, r, phase)

@@ -15,7 +15,7 @@ the existing animated GIF.
 | File | Role |
 | --- | --- |
 | `docs/berry-runtime.js` | **Generated, committed** ES module containing the Berry VM + host C compiled by Emscripten with the `.wasm` embedded. Do not edit by hand. |
-| `tools/berry_wasm/host.c` | C host that implements the `cw_*` API (`cw_clear`, `cw_fill_rect`, `cw_text`, `cw_clock_text`, `cw_rgb`, `cw_draw_rle`, …) against a 64×64 RGB565 framebuffer, the 5×7 font and a host-controlled clock. Exports `cw_load`, `cw_update`, `cw_set_time`, `cw_fb`, `cw_error` to JS. |
+| `tools/berry_wasm/host.c` | C host that implements the `cw_*` API (`cw_clear`, `cw_fill_rect`, `cw_text`, `cw_clock_text`, `cw_rgb`, `cw_draw_rle`, `cw_digits`, …) against a 64×64 RGB565 framebuffer, the 5×7 font and a host-controlled clock. Exports `cw_load`, `cw_update`, `cw_set_time`, `cw_fb`, `cw_error` to JS. |
 | `tools/build_berry_wasm.sh` | Rebuilds `docs/berry-runtime.js`. Uses local `emcc` if present, otherwise re-runs in the `emscripten/emsdk` Docker/Podman image. |
 | `docs/index.html` | Gallery markup; lightbox contains `<canvas id="lb-canvas">`, the fallback `<img id="lb-gif">`, LED grid and the `Live Berry VM` badge. |
 | `docs/app.js` | Builds the gallery, fetches scripts from raw GitHub, dynamically imports `./berry-runtime.js`, runs the script at ~30 fps, converts RGB565 to canvas pixels, handles cancellation/fallback and caches runtime/script fetches. |
@@ -23,9 +23,10 @@ the existing animated GIF.
 | `tools/preview_berry.py` | Host mock + GIF generator used for card previews and fallback GIFs. Keep its mock in sync with `components/clockwise/script_clockface.cpp` and `tools/berry_wasm/host.c`. |
 | `components/clockwise/script_clockface.cpp` | Firmware implementation of the `cw_*` API. It is **not** compiled directly into the WASM binary; `host.c` mirrors its behavior. |
 
-`tools/berry_wasm/host.c` includes `components/clockwise/gfx/glcdfont.c` by
-relative path (`../../components/clockwise/gfx/glcdfont.c`) at compile time, so
-the browser preview uses the same font bitmaps as the firmware.
+`tools/berry_wasm/host.c` includes `components/clockwise/gfx/glcdfont.c` and
+`components/clockwise/clock_digits.h` by relative path at compile time, so the
+browser preview uses the same 5×7 text font and shared clock-digit glyph tables
+as the firmware.
 
 ## How the live preview runs
 
@@ -101,7 +102,7 @@ change `RAW_SCRIPTS` in `docs/app.js` to a branch/URL, but remember to restore
 | Change site layout, copy, badge, styling or fetch URL/branch | `docs/index.html`, `docs/style.css`, `docs/app.js` (`RAW_SCRIPTS` for the raw GitHub base URL). | No |
 | Change a firmware `cw_*` function, its signature, or add a new one in `components/clockwise/script_clockface.cpp` | Mirror the change in `tools/berry_wasm/host.c` (and normally in `tools/preview_berry.py`'s Berry mock so GIFs stay consistent); update `docs/live-preview.md` / API docs if the public API changed. | **Yes** — run `bash tools/build_berry_wasm.sh` and commit `docs/berry-runtime.js` |
 | Change drawing primitive semantics or the `cw_*` host clock/random behavior | Update the matching implementation in `tools/berry_wasm/host.c` and `tools/preview_berry.py`; verify frames match between the WASM runtime and the Python mock; regenerate affected GIFs if needed. | **Yes** |
-| Change the 5×7 font in `components/clockwise/gfx/glcdfont.c` or size/notification constants used by host helpers | `tools/berry_wasm/host.c` includes the font at build time; keep `CW_W`/`CW_H`/safe-height logic in sync and update `preview_berry.py`; regenerate GIFs. | **Yes** |
+| Change the 5×7 font in `components/clockwise/gfx/glcdfont.c`, the shared digit tables/styles in `components/clockwise/clock_digits.h`, or size/notification constants used by host helpers | `tools/berry_wasm/host.c` includes the font and `clock_digits.h` at build time; keep `CW_W`/`CW_H`/safe-height logic in sync, mirror digit styles in `preview_berry.py`, and regenerate GIFs if output changed. | **Yes** |
 | Update the pinned Berry interpreter/configuration used by the WASM build | Rebuild after the new Berry sources are fetched; adjust `tools/berry_wasm/host.c` port hooks/module table if Berry API/ports changed. | **Yes** |
 | Edit only `tools/berry_wasm/host.c` (fixes/optimizations) | Ensure the same behavior is reflected in firmware `script_clockface.cpp` and `preview_berry.py` if it affects visible output. | **Yes** |
 

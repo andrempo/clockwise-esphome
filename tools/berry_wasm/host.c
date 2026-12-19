@@ -15,6 +15,7 @@
 
 /* Keep in sync with the firmware's built-in 5x7 font. */
 #include "../../components/clockwise/gfx/glcdfont.c"
+#include "../../components/clockwise/clock_digits.h"
 
 /* ---- module table + minimal port hooks (mirrors components/clockwise/berry_glue.c) ---- */
 
@@ -539,6 +540,33 @@ static int l_text_width(bvm *vm) {
   be_return(vm);
 }
 
+static void fbFillRect(void *ctx, int x, int y, int w, int h, uint16_t color) {
+  (void)ctx;
+  fb_fill_rect(x, y, w, h, color);
+}
+
+/* cw_digits(style, x, y, value, count, color [, alt]): shared digit renderer. */
+static int l_digits(bvm *vm) {
+  const char *style;
+  int x, y, value, count, has_alt;
+  uint16_t color, alt = 0;
+  require_args(vm, 6);
+  style = arg_str(vm, 1);
+  x = arg_int(vm, 2);
+  y = arg_int(vm, 3);
+  value = arg_int(vm, 4);
+  count = arg_int(vm, 5);
+  color = (uint16_t)arg_int(vm, 6);
+  has_alt = be_top(vm) >= 7 && !be_isnil(vm, 7);
+  if (has_alt) {
+    alt = (uint16_t)arg_int(vm, 7);
+  }
+  if (!clock_digits_draw(style, x, y, value, count, color, has_alt, alt, fbFillRect, NULL)) {
+    be_raise(vm, "value_error", "unknown digit style");
+  }
+  be_return_nil(vm);
+}
+
 static int l_width(bvm *vm) {
   be_pushint(vm, CW_W);
   be_return(vm);
@@ -747,6 +775,7 @@ int cw_load(const char *source) {
   be_regfunc(vm, "cw_fill_circle", l_fill_circle);
   be_regfunc(vm, "cw_text", l_text);
   be_regfunc(vm, "cw_text_width", l_text_width);
+  be_regfunc(vm, "cw_digits", l_digits);
   be_regfunc(vm, "cw_width", l_width);
   be_regfunc(vm, "cw_height", l_height);
   be_regfunc(vm, "cw_millis", l_millis);

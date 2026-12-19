@@ -37,7 +37,9 @@ var end_x = []
 var end_y = []
 var tick_lines = []
 var hi_arc = []
+var hi_arc2 = []
 var sh_arc = []
+var glint_arc = []
 var bolt_pts = []
 var trail_col = []
 var blips = []
@@ -79,6 +81,7 @@ var COL_HUB_FRAME = 0
 var COL_HUB_HI = 0
 var COL_LCD_BG = 0
 var COL_LCD_TEXT = 0
+var COL_GLASS = 0
 
 
 def lut_idx(deg)
@@ -157,9 +160,13 @@ end
 
 def build_bezel()
   hi_arc = []
+  hi_arc2 = []
   sh_arc = []
+  glint_arc = []
   build_arc(152, 298, 6, 25.1, hi_arc)
+  build_arc(168, 252, 10, 24.0, hi_arc2)
   build_arc(4, 86, 7, 25.1, sh_arc)
+  build_arc(196, 248, 8, 19.2, glint_arc)
 
   bolt_pts = []
   var bi = 0
@@ -179,12 +186,12 @@ def setup()
   COL_METAL_HI = cw_rgb(152, 190, 188)
   COL_METAL_HI2 = cw_rgb(108, 142, 146)
   COL_RIM = cw_rgb(12, 26, 28)
-  COL_SCR_EDGE = cw_rgb(2, 18, 16)
-  COL_SCR_MID = cw_rgb(3, 24, 20)
-  COL_SCR_IN = cw_rgb(4, 30, 24)
-  COL_RING = cw_rgb(18, 106, 74)
-  COL_RING_OUT = cw_rgb(28, 146, 100)
-  COL_CROSS = cw_rgb(12, 78, 58)
+  COL_SCR_EDGE = cw_rgb(2, 17, 15)
+  COL_SCR_MID = cw_rgb(3, 26, 22)
+  COL_SCR_IN = cw_rgb(6, 38, 30)
+  COL_RING = cw_rgb(18, 112, 80)
+  COL_RING_OUT = cw_rgb(32, 156, 108)
+  COL_CROSS = cw_rgb(14, 84, 62)
   COL_TICK = cw_rgb(86, 214, 146)
   COL_BLIP = cw_rgb(170, 255, 186)
   COL_BLIP_DIM = cw_rgb(62, 150, 92)
@@ -203,6 +210,7 @@ def setup()
   COL_HUB_HI = cw_rgb(142, 178, 178)
   COL_LCD_BG = cw_rgb(2, 12, 10)
   COL_LCD_TEXT = cw_rgb(118, 228, 156)
+  COL_GLASS = cw_rgb(44, 98, 76)
 
   build_lut()
   build_sweep()
@@ -271,6 +279,12 @@ def draw_device()
     cw_line(hi_arc[i], hi_arc[i + 1], hi_arc[i + 2], hi_arc[i + 3], COL_METAL_HI)
     i = i + 4
   end
+  i = 0
+  nt = size(hi_arc2)
+  while i < nt
+    cw_line(hi_arc2[i], hi_arc2[i + 1], hi_arc2[i + 2], hi_arc2[i + 3], COL_METAL_HI2)
+    i = i + 4
+  end
 
   # Bezel bolts.
   i = 0
@@ -305,6 +319,16 @@ def draw_sweep()
     var ti = (idx - k * TRAIL_STEP) & 255
     cw_line(CX, CY, end_x[ti], end_y[ti], trail_col[k])
     k = k - 1
+  end
+end
+
+def draw_glint()
+  # Subtle CRT glass reflection arc over the radar screen content.
+  var i = 0
+  var nt = size(glint_arc)
+  while i < nt
+    cw_line(glint_arc[i], glint_arc[i + 1], glint_arc[i + 2], glint_arc[i + 3], COL_GLASS)
+    i = i + 4
   end
 end
 
@@ -376,26 +400,6 @@ def draw_balls(dt)
 end
 
 # 5x7 7-segment radar LCD digits (green phosphor + dark ghost segments).
-var ORB_SEG_DIGITS = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111]
-var ORB_SEG_RECTS = [
-  [1, 0, 3, 1], [4, 1, 1, 2], [4, 4, 1, 2], [1, 6, 3, 1],
-  [0, 4, 1, 2], [0, 1, 1, 2], [1, 3, 3, 1]
-]
-
-def draw_orb_digit(x, y, d, on_col, off_col)
-  var mask = ORB_SEG_DIGITS[d]
-  var s = 0
-  while s < 7
-    var r = ORB_SEG_RECTS[s]
-    var col = off_col
-    if (mask & (1 << s)) != 0
-      col = on_col
-    end
-    cw_fill_rect(x + r[0], y + r[1], r[2], r[3], col)
-    s = s + 1
-  end
-end
-
 def draw_hub(now)
   # Compact central readout housing masks the sweep origin and crossing balls.
   cw_fill_rect(16, 25, 33, 11, COL_HUB_FRAME)
@@ -409,16 +413,14 @@ def draw_hub(now)
   var ghost = cw_rgb(8, 38, 28)
   var hh = cw_hour()
   var mm = cw_minute()
-  draw_orb_digit(19, 27, int(hh / 10), COL_LCD_TEXT, ghost)
-  draw_orb_digit(25, 27, hh % 10, COL_LCD_TEXT, ghost)
+  cw_digits("seg", 19, 27, hh, 2, COL_LCD_TEXT, ghost)
   cw_fill_rect(31, 28, 2, 2, ghost)
   cw_fill_rect(31, 31, 2, 2, ghost)
   if (now % 1000) < 500
     cw_fill_rect(31, 28, 2, 2, COL_LCD_TEXT)
     cw_fill_rect(31, 31, 2, 2, COL_LCD_TEXT)
   end
-  draw_orb_digit(34, 27, int(mm / 10), COL_LCD_TEXT, ghost)
-  draw_orb_digit(40, 27, mm % 10, COL_LCD_TEXT, ghost)
+  cw_digits("seg", 34, 27, mm, 2, COL_LCD_TEXT, ghost)
 end
 
 def update()
@@ -439,5 +441,6 @@ def update()
   draw_sweep()
   draw_blips()
   draw_balls(dt)
+  draw_glint()
   draw_hub(now)
 end

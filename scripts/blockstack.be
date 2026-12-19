@@ -32,19 +32,6 @@ var BASE_SHAPES = [
 ]
 
 # 3x5 score digits, 3 bits per row (bit2 = left pixel).
-var DIGIT_MASKS = [
-  [7, 5, 5, 5, 7],
-  [2, 6, 2, 2, 7],
-  [7, 1, 7, 4, 7],
-  [7, 1, 7, 1, 7],
-  [5, 5, 7, 1, 1],
-  [7, 4, 7, 1, 7],
-  [7, 4, 7, 5, 7],
-  [7, 1, 1, 1, 1],
-  [7, 5, 7, 5, 7],
-  [7, 5, 7, 1, 7],
-]
-
 var BOARD_BG
 var SIDE_BG
 var SEP_COL
@@ -525,89 +512,12 @@ def draw_preview(t)
   end
 end
 
-def draw_tiny_digit(x, y, d, col)
-  var mask = DIGIT_MASKS[d]
-  var row = 0
-  while row < 5
-    var m = mask[row]
-    if m == 7
-      cw_fill_rect(x, y + row, 3, 1, col)
-    elif m == 5
-      cw_pixel(x, y + row, col)
-      cw_pixel(x + 2, y + row, col)
-    elif m == 6
-      cw_fill_rect(x, y + row, 2, 1, col)
-    elif m == 2
-      cw_pixel(x + 1, y + row, col)
-    elif m == 4
-      cw_pixel(x, y + row, col)
-    elif m == 1
-      cw_pixel(x + 2, y + row, col)
-    end
-    row = row + 1
-  end
-end
-
 def draw_score()
   var s = score
   if s > 99999
     s = 99999
   end
-  var div = 10000
-  var x = 43
-  while div >= 1
-    var d = (s / div) % 10
-    draw_tiny_digit(x, 48, d, SCORE_COL)
-    x = x + 4
-    div = div / 10
-  end
-end
-
-# Bold 6x8 Tetris-style clock digits (2px strokes).
-var BS_DIGITS = [
-  [30, 51, 51, 51, 51, 51, 51, 30],   # 0
-  [12, 28, 12, 12, 12, 12, 12, 30],   # 1
-  [30, 51,  3,  6, 12, 24, 48, 63],   # 2
-  [30, 51,  3, 14,  3,  3, 51, 30],   # 3
-  [ 6, 14, 30, 54, 63,  6,  6,  6],   # 4
-  [63, 48, 48, 62,  3,  3, 51, 30],   # 5
-  [30, 51, 48, 62, 51, 51, 51, 30],   # 6
-  [63,  3,  6,  6, 12, 12, 12, 12],   # 7
-  [30, 51, 51, 30, 51, 51, 51, 30],   # 8
-  [30, 51, 51, 51, 31,  3, 51, 30]    # 9
-]
-
-def draw_bs_digit(x, y, d, col, shadow)
-  var rows = BS_DIGITS[d]
-  var r = 0
-  while r < 8
-    var bits = rows[r]
-    var c = 0
-    while c < 6
-      if ((bits >> (5 - c)) & 1) != 0
-        var s0 = c
-        while c < 6 && ((bits >> (5 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + s0 + 1, y + r + 1, c - s0, 1, shadow)
-      else
-        c = c + 1
-      end
-    end
-    c = 0
-    while c < 6
-      if ((bits >> (5 - c)) & 1) != 0
-        var m0 = c
-        while c < 6 && ((bits >> (5 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + m0, y + r, c - m0, 1, col)
-      else
-        c = c + 1
-      end
-    end
-    r = r + 1
-  end
+  cw_digits("tiny", 43, 48, int(s), 5, SCORE_COL)
 end
 
 def draw_sidebar(now)
@@ -617,16 +527,14 @@ def draw_sidebar(now)
   var shadow = cw_rgb(24, 64, 128)
   var hh = cw_hour()
   var mm = cw_minute()
-  draw_bs_digit(46, 0, int(hh / 10), CLOCK_COL, shadow)
-  draw_bs_digit(53, 0, hh % 10, CLOCK_COL, shadow)
+  cw_digits("block", 46, 0, hh, 2, CLOCK_COL, shadow)
   var colon_col = cw_rgb(78, 58, 18)
   if (now % 1000) < 500
     colon_col = COLON_COL
   end
   cw_fill_rect(52, 9, 2, 1, colon_col)
   cw_fill_rect(52, 11, 2, 1, colon_col)
-  draw_bs_digit(46, 12, int(mm / 10), CLOCK_COL, shadow)
-  draw_bs_digit(53, 12, mm % 10, CLOCK_COL, shadow)
+  cw_digits("block", 46, 12, mm, 2, CLOCK_COL, shadow)
 
   cw_fill_rect(45, 21, 16, 1, SEP_COL)
   draw_preview(next_type)

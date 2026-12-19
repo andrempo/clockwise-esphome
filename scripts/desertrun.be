@@ -281,40 +281,6 @@ def draw_scene(now)
 end
 
 # Bold 5x7 pixel score digits for the monochrome dino HUD.
-var DR_DIGITS = [
-  [31, 27, 27, 27, 27, 27, 31],   # 0
-  [ 6, 14,  6,  6,  6,  6, 15],   # 1
-  [31,  3,  3, 31, 24, 24, 31],   # 2
-  [31,  3,  3, 31,  3,  3, 31],   # 3
-  [27, 27, 27, 31,  3,  3,  3],   # 4
-  [31, 24, 24, 31,  3,  3, 31],   # 5
-  [31, 24, 24, 31, 27, 27, 31],   # 6
-  [31,  3,  3,  6,  6, 12, 12],   # 7
-  [31, 27, 27, 31, 27, 27, 31],   # 8
-  [31, 27, 27, 31,  3,  3, 31]    # 9
-]
-
-def draw_dr_digit(x, y, d, col)
-  var rows = DR_DIGITS[d]
-  var r = 0
-  while r < 7
-    var bits = rows[r]
-    var c = 0
-    while c < 5
-      if ((bits >> (4 - c)) & 1) != 0
-        var s0 = c
-        while c < 5 && ((bits >> (4 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + s0, y + r, c - s0, 1, col)
-      else
-        c = c + 1
-      end
-    end
-    r = r + 1
-  end
-end
-
 def draw_dr_label_char(x, y, rows, col)
   var r = 0
   while r < 5
@@ -334,14 +300,12 @@ def draw_hud(cur_hour, cur_minute, cur_second)
   # Retro monochrome score line, right aligned like the dino game's HIScore.
   draw_dr_label_char(25, 3, [5, 5, 7, 5, 5], C_DIM)   # H
   draw_dr_label_char(29, 3, [7, 2, 2, 2, 7], C_DIM)   # I
-  draw_dr_digit(36, 2, int(cur_hour / 10), C_FG)
-  draw_dr_digit(42, 2, cur_hour % 10, C_FG)
+  cw_digits("arcade", 36, 2, cur_hour, 2, C_FG)
   if (cur_second % 2) == 0
     cw_fill_rect(48, 3, 2, 2, C_FG)
     cw_fill_rect(48, 6, 2, 2, C_FG)
   end
-  draw_dr_digit(51, 2, int(cur_minute / 10), C_FG)
-  draw_dr_digit(57, 2, cur_minute % 10, C_FG)
+  cw_digits("arcade", 51, 2, cur_minute, 2, C_FG)
 end
 
 def draw_gameover()

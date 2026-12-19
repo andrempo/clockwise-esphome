@@ -282,40 +282,6 @@ def draw_truck_wrap(x, y, cab, stripe)
 end
 
 # Wide arcade score digits (3x5 logical pixels drawn 2px wide x 1px tall).
-var HOP_DIGITS = [
-  [7, 5, 5, 5, 7],   # 0
-  [2, 6, 2, 2, 7],   # 1
-  [7, 1, 7, 4, 7],   # 2
-  [7, 1, 7, 1, 7],   # 3
-  [5, 5, 7, 1, 1],   # 4
-  [7, 4, 7, 1, 7],   # 5
-  [7, 4, 7, 5, 7],   # 6
-  [7, 1, 1, 1, 1],   # 7
-  [7, 5, 7, 5, 7],   # 8
-  [7, 5, 7, 1, 7]    # 9
-]
-
-def draw_hop_digit(x, y, d, col)
-  var rows = HOP_DIGITS[d]
-  var r = 0
-  while r < 5
-    var bits = rows[r]
-    var c = 0
-    while c < 3
-      if ((bits >> (2 - c)) & 1) != 0
-        var s0 = c
-        while c < 3 && ((bits >> (2 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + s0 * 2, y + r, (c - s0) * 2, 1, col)
-      else
-        c = c + 1
-      end
-    end
-    r = r + 1
-  end
-end
-
 def draw_time()
   # Roadside arcade scoreboard on the median, x=29..62, y=26..34.
   var inner = cw_rgb(8, 16, 22)
@@ -326,16 +292,14 @@ def draw_time()
 
   var hh = cw_hour()
   var mm = cw_minute()
-  draw_hop_digit(31, 28, int(hh / 10), C_TIME)
-  draw_hop_digit(38, 28, hh % 10, C_TIME)
+  cw_digits("tiny_wide", 31, 28, hh, 2, C_TIME)
   var colon_col = C_COLON
   if (cw_second() % 2) != 0
     colon_col = C_COLON_DIM
   end
   cw_fill_rect(45, 29, 2, 1, colon_col)
   cw_fill_rect(45, 31, 2, 1, colon_col)
-  draw_hop_digit(48, 28, int(mm / 10), C_TIME)
-  draw_hop_digit(55, 28, mm % 10, C_TIME)
+  cw_digits("tiny_wide", 48, 28, mm, 2, C_TIME)
 end
 
 def draw_scene()

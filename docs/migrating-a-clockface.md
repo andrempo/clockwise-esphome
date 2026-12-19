@@ -65,6 +65,7 @@ Rules to know:
 | `cw_text(x, y, text, color, size [, bg])` | Text on built-in 5x7 font |
 | `cw_text_width(text, size)` | Pixel width of text |
 | `cw_text_centered(y, text, color, size [, bg])` | Text horizontally centred on the panel |
+| `cw_digits(style, x, y, value, count, color [, alt])` | Draw `count` zero-padded decimal digits of `value` in a shared clock-digit style (see below) |
 | `cw_draw_rle(x, y, runs [, color])` | Draw rectangle-run sprites (4-int runs with `color`, 5-int runs with per-run colour) |
 | `cw_width()`, `cw_height()` | Display size (64x64) |
 | `cw_safe_height()` | Height above the notification overlay (keep critical info below it) |
@@ -79,6 +80,34 @@ Rules to know:
 | `cw_lerp_color(c1, c2, t)` | Blend RGB565 colours, `t` clamped to `[0, 1]` |
 | `cw_scale_color(c, f)` | Scale RGB565 brightness, channels saturate |
 | `cw_hsv(h, s, v)` | HSV (degrees, 0..1, 0..1) to RGB565 |
+
+`cw_digits` renders the shared digit styles from
+`components/clockwise/clock_digits.h`; `value` is taken modulo `10^count` and
+drawn most-significant digit first with the style's fixed pitch. For bitmap
+styles `alt` is an optional drop-shadow colour drawn at `(+1, +1)`; for
+seven-segment styles it is the unlit/ghost segment colour (omit it to skip
+unlit segments). For example:
+
+```berry
+cw_digits("arcade", 5, 3, cw_hour(), 2, text_col)              # HH
+cw_digits("seg", 20, 3, cw_minute(), 2, lit_col, ghost_col)    # MM
+```
+
+| Style | Glyphs / geometry | Pitch | `alt` |
+|---|---|---|---|
+| `arcade` | Bold 5x7 arcade | 6 | optional +1,+1 shadow |
+| `arcade2` | Bold 5x7 at 2x (10x14) | 12 | optional +1,+1 shadow |
+| `block` | Bold 6x8 block | 7 | optional +1,+1 shadow |
+| `hud` | Bold 6x8 italic HUD | 7 | optional +1,+1 shadow |
+| `seg` | Compact 5x7 seven-segment | 6 | unlit/ghost segment colour |
+| `seg_large` | Large 6x9 seven-segment | 7 | unlit/ghost segment colour |
+| `tiny` | Tiny 3x5 arcade | 4 | optional +1,+1 shadow |
+| `tiny2` | Tiny 3x5 at 2x (6x10) | 8 | optional +1,+1 shadow |
+| `tiny_wide` | Tiny 3x5 stretched 2x horizontally | 7 | optional +1,+1 shadow |
+| `led` | Tiny 3x5 as 2x2 LED dots on 3px pitch | 12 | optional +1,+1 shadow |
+
+Use `cw_digits` instead of copying digit tables or per-digit render loops; keep
+only genuinely bespoke one-off glyph styles local.
 
 Colors are RGB565; use `cw_rgb(...)` for readable literals and the other
 native helpers instead of redefining `rgb`/`lerp_color`/`draw_rle` per script.

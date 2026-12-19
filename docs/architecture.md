@@ -124,10 +124,13 @@ C++ faces, and read time through `cw_hour()` / `cw_minute()` /
 it is stable for scripts, cheap in flash/RAM, and keeps the Berry bindings
 independent of C++ class layout. Shared drawing/utility helpers (`cw_rgb`,
 `cw_lerp_color`, `cw_scale_color`, `cw_hsv`, `cw_draw_rle`,
-`cw_text_centered`, `cw_clock_text`, `cw_ampm`, `cw_safe_height`) live in the
-native layer too, so scripts do not need to duplicate them and stay consistent
-across faces; `tools/preview_berry.py` mirrors the same helpers in its host
-mock.
+`cw_text_centered`, `cw_clock_text`, `cw_ampm`, `cw_safe_height`, `cw_digits`)
+live in the native layer too, so scripts do not need to duplicate them and stay
+consistent across faces. `cw_digits(style, x, y, value, count, color [, alt])`
+centralises the shared clock-digit fonts and render loops (arcade, block, HUD
+italic, seven-segment, tiny/LED); `components/clockwise/clock_digits.h` holds
+the glyph tables/geometry and is included by both the firmware and the WASM
+host, while `tools/preview_berry.py` mirrors the same styles in its host mock.
 
 Script faces redraw the whole frame during `update()`. They do not use the
 double-buffer reseed hook (`needsDoubleBuffer()` stays false, `beginFrame()` is
@@ -220,8 +223,9 @@ in NVS; timezone overrides are parsed from POSIX TZ on-device into ESPHome's
 
 ## Limitations / future work
 
-- Script faces have no native sprite blitter, custom fonts, or event bus;
-  encode sprites as rectangle runs (see `scripts/plumber.be`) and draw with the
+- Script faces have no general-purpose sprite blitter, arbitrary custom fonts,
+  or event bus; use the shared `cw_digits` styles for clock numerals, encode
+  sprites as rectangle runs (see `scripts/plumber.be`) and draw with the
   provided `cw_*` primitives instead of falling back to a new C++ face.
 - Berry execution is interpreted and slower than C++; performance-sensitive
   scripts should use block primitives rather than per-pixel loops.

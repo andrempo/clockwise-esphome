@@ -28,21 +28,25 @@ var CENTER_X = -0.1
 var CENTER_Y = 0.9
 var BASE_SCALE = 0.002
 
-# Cyclic palette stops: [position 0..1, r, g, b].
+# Cyclic palette stops: deep space indigo -> teal -> seafoam -> gold ->
+# coral -> plum, curated to keep the fractal lush without neon clipping.
 var PAL_ANCHORS = [
-  [0.00, 6, 10, 32],
-  [0.10, 8, 22, 72],
-  [0.22, 18, 78, 180],
-  [0.36, 0, 168, 196],
-  [0.49, 36, 214, 150],
-  [0.61, 252, 214, 72],
-  [0.73, 255, 138, 30],
-  [0.85, 240, 72, 64],
-  [0.93, 174, 36, 112],
-  [1.00, 6, 10, 32],
+  [0.00, 4, 6, 20],
+  [0.10, 6, 16, 52],
+  [0.22, 18, 52, 132],
+  [0.34, 16, 116, 166],
+  [0.46, 26, 174, 168],
+  [0.56, 114, 214, 126],
+  [0.66, 246, 208, 92],
+  [0.76, 255, 138, 54],
+  [0.86, 232, 72, 78],
+  [0.94, 122, 40, 122],
+  [1.00, 4, 6, 20],
 ]
 
 var pal = []
+var pal_edge = []
+var edge_mask = []
 var zoom_scales = []
 var map_idx = []
 var next_map = []
@@ -147,9 +151,33 @@ end
 def setup()
   pal = build_palette()
   zoom_scales = build_zoom_scales()
-  interior_color = cw_rgb(4, 8, 24)
-  clock_bg = cw_rgb(3, 7, 18)
-  clock_color = cw_rgb(238, 224, 178)
+  interior_color = cw_rgb(3, 6, 20)
+  clock_bg = cw_rgb(3, 7, 20)
+  clock_color = cw_rgb(242, 230, 188)
+
+  # Darkened outer palette + mask for a gentle vignette.
+  pal_edge = []
+  var pi = 0
+  while pi < PAL_SIZE
+    pal_edge.push(cw_lerp_color(pal[pi], cw_rgb(3, 6, 20), 0.38))
+    pi = pi + 1
+  end
+  edge_mask = []
+  var ey = 0
+  while ey < 32
+    var ex = 0
+    while ex < 32
+      var ddx = ex * 2 - 31
+      var ddy = ey * 2 - 31
+      if ddx * ddx + ddy * ddy > 361
+        edge_mask.push(1)
+      else
+        edge_mask.push(0)
+      end
+      ex = ex + 1
+    end
+    ey = ey + 1
+  end
 
   map_idx = []
   next_map = []
@@ -175,52 +203,6 @@ def setup()
 end
 
 # Bold 5x7 digits for the chamfered fractal label plate.
-var MAN_DIGITS = [
-  [31, 27, 27, 27, 27, 27, 31],   # 0
-  [ 6, 14,  6,  6,  6,  6, 15],   # 1
-  [31,  3,  3, 31, 24, 24, 31],   # 2
-  [31,  3,  3, 31,  3,  3, 31],   # 3
-  [27, 27, 27, 31,  3,  3,  3],   # 4
-  [31, 24, 24, 31,  3,  3, 31],   # 5
-  [31, 24, 24, 31, 27, 27, 31],   # 6
-  [31,  3,  3,  6,  6, 12, 12],   # 7
-  [31, 27, 27, 31, 27, 27, 31],   # 8
-  [31, 27, 27, 31,  3,  3, 31]    # 9
-]
-
-def draw_man_digit(x, y, d, col, shadow)
-  var rows = MAN_DIGITS[d]
-  var r = 0
-  while r < 7
-    var bits = rows[r]
-    var c = 0
-    while c < 5
-      if ((bits >> (4 - c)) & 1) != 0
-        var s0 = c
-        while c < 5 && ((bits >> (4 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + s0 + 1, y + r + 1, c - s0, 1, shadow)
-      else
-        c = c + 1
-      end
-    end
-    c = 0
-    while c < 5
-      if ((bits >> (4 - c)) & 1) != 0
-        var m0 = c
-        while c < 5 && ((bits >> (4 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + m0, y + r, c - m0, 1, col)
-      else
-        c = c + 1
-      end
-    end
-    r = r + 1
-  end
-end
-
 def draw_clock(now)
   # Chamfered navy label plate (32x11, top-left) with a cool blue rim.
   var border = cw_rgb(56, 112, 170)
@@ -241,16 +223,14 @@ def draw_clock(now)
   var hh = cw_hour()
   var mm = cw_minute()
   var sh = cw_rgb(18, 40, 90)
-  draw_man_digit(4, 3, int(hh / 10), clock_color, sh)
-  draw_man_digit(10, 3, hh % 10, clock_color, sh)
+  cw_digits("arcade", 4, 3, hh, 2, clock_color, sh)
   var ccol = cw_rgb(96, 84, 62)
   if (now % 1000) < 500
     ccol = clock_color
   end
   cw_fill_rect(16, 4, 2, 2, ccol)
   cw_fill_rect(16, 7, 2, 2, ccol)
-  draw_man_digit(19, 3, int(mm / 10), clock_color, sh)
-  draw_man_digit(25, 3, mm % 10, clock_color, sh)
+  cw_digits("arcade", 19, 3, mm, 2, clock_color, sh)
 end
 
 def update()
@@ -284,7 +264,7 @@ def update()
     end
   end
 
-  var phase = int(now / 90) & PAL_MASK
+  var phase = int(now / 140) & PAL_MASK
   var pos = 0
   var y = 0
   while y < 64
@@ -293,7 +273,12 @@ def update()
       var mi = map_idx[pos]
       var col = interior_color
       if mi >= 0
-        col = pal[(mi + phase) & PAL_MASK]
+        var ci = (mi + phase) & PAL_MASK
+        if edge_mask[pos] != 0
+          col = pal_edge[ci]
+        else
+          col = pal[ci]
+        end
       end
       cw_fill_rect(x, y, 2, 2, col)
       pos = pos + 1

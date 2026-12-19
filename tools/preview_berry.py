@@ -296,6 +296,221 @@ def cw_text(x, y, t, color, sc, bg)
   end
 end
 
+# Shared digit tables/styles, mirroring components/clockwise/clock_digits.h.
+var MOCK_ARCADE_DIGITS = [
+  [31, 27, 27, 27, 27, 27, 31],
+  [ 6, 14,  6,  6,  6,  6, 15],
+  [31,  3,  3, 31, 24, 24, 31],
+  [31,  3,  3, 31,  3,  3, 31],
+  [27, 27, 27, 31,  3,  3,  3],
+  [31, 24, 24, 31,  3,  3, 31],
+  [31, 24, 24, 31, 27, 27, 31],
+  [31,  3,  3,  6,  6, 12, 12],
+  [31, 27, 27, 31, 27, 27, 31],
+  [31, 27, 27, 31,  3,  3, 31]
+]
+
+var MOCK_BLOCK_DIGITS = [
+  [30, 51, 51, 51, 51, 51, 51, 30],
+  [12, 28, 12, 12, 12, 12, 12, 30],
+  [30, 51,  3,  6, 12, 24, 48, 63],
+  [30, 51,  3, 14,  3,  3, 51, 30],
+  [ 6, 14, 30, 54, 63,  6,  6,  6],
+  [63, 48, 48, 62,  3,  3, 51, 30],
+  [30, 51, 48, 62, 51, 51, 51, 30],
+  [63,  3,  6,  6, 12, 12, 12, 12],
+  [30, 51, 51, 30, 51, 51, 51, 30],
+  [30, 51, 51, 51, 31,  3, 51, 30]
+]
+
+var MOCK_TINY_DIGITS = [
+  [7, 5, 5, 5, 7],
+  [2, 6, 2, 2, 7],
+  [7, 1, 7, 4, 7],
+  [7, 1, 7, 1, 7],
+  [5, 5, 7, 1, 1],
+  [7, 4, 7, 1, 7],
+  [7, 4, 7, 5, 7],
+  [7, 1, 1, 1, 1],
+  [7, 5, 7, 5, 7],
+  [7, 5, 7, 1, 7]
+]
+
+var MOCK_SEG_MASKS = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111]
+
+var MOCK_SEG_RECTS = [
+  [1, 0, 3, 1], [4, 1, 1, 2], [4, 4, 1, 2], [1, 6, 3, 1],
+  [0, 4, 1, 2], [0, 1, 1, 2], [1, 3, 3, 1]
+]
+
+var MOCK_SEG_LARGE_RECTS = [
+  [1, 0, 4, 1], [5, 1, 1, 3], [5, 5, 1, 3], [1, 8, 4, 1],
+  [0, 5, 1, 3], [0, 1, 1, 3], [1, 4, 4, 1]
+]
+
+def mock_bitmap_digit(glyphs, cols, rows, pitch_x, pitch_y, dot_w, dot_h, shear_rows, contiguous, x, y, d, color)
+  var r = 0
+  while r < rows
+    var bits = glyphs[d][r]
+    var shift = 0
+    if r < shear_rows
+      shift = 1
+    end
+    if contiguous != 0
+      var c = 0
+      while c < cols
+        if ((bits >> (cols - 1 - c)) & 1) != 0
+          var s0 = c
+          while c < cols && ((bits >> (cols - 1 - c)) & 1) != 0
+            c = c + 1
+          end
+          cw_fill_rect(x + shift + s0 * pitch_x, y + r * pitch_y, (c - s0) * pitch_x, dot_h, color)
+        else
+          c = c + 1
+        end
+      end
+    else
+      var c = 0
+      while c < cols
+        if ((bits >> (cols - 1 - c)) & 1) != 0
+          cw_fill_rect(x + shift + c * pitch_x, y + r * pitch_y, dot_w, dot_h, color)
+        end
+        c = c + 1
+      end
+    end
+    r = r + 1
+  end
+end
+
+def cw_digits(style, x, y, value, count, color, alt)
+  var glyphs = nil
+  var cols = 0
+  var rows = 0
+  var pitch_x = 1
+  var pitch_y = 1
+  var dot_w = 1
+  var dot_h = 1
+  var shear = 0
+  var pitch = 0
+  var contiguous = 1
+  var seg_rects = nil
+  if style == "arcade"
+    glyphs = MOCK_ARCADE_DIGITS
+    cols = 5
+    rows = 7
+    pitch = 6
+  elif style == "arcade2"
+    glyphs = MOCK_ARCADE_DIGITS
+    cols = 5
+    rows = 7
+    pitch_x = 2
+    pitch_y = 2
+    dot_w = 2
+    dot_h = 2
+    pitch = 12
+  elif style == "block"
+    glyphs = MOCK_BLOCK_DIGITS
+    cols = 6
+    rows = 8
+    pitch = 7
+  elif style == "hud"
+    glyphs = MOCK_BLOCK_DIGITS
+    cols = 6
+    rows = 8
+    shear = 3
+    pitch = 7
+  elif style == "seg"
+    seg_rects = MOCK_SEG_RECTS
+    pitch = 6
+  elif style == "seg_large"
+    seg_rects = MOCK_SEG_LARGE_RECTS
+    pitch = 7
+  elif style == "tiny"
+    glyphs = MOCK_TINY_DIGITS
+    cols = 3
+    rows = 5
+    pitch = 4
+  elif style == "tiny2"
+    glyphs = MOCK_TINY_DIGITS
+    cols = 3
+    rows = 5
+    pitch_x = 2
+    pitch_y = 2
+    dot_w = 2
+    dot_h = 2
+    pitch = 8
+  elif style == "tiny_wide"
+    glyphs = MOCK_TINY_DIGITS
+    cols = 3
+    rows = 5
+    pitch_x = 2
+    pitch_y = 1
+    dot_w = 2
+    dot_h = 1
+    pitch = 7
+  elif style == "led"
+    glyphs = MOCK_TINY_DIGITS
+    cols = 3
+    rows = 5
+    pitch_x = 3
+    pitch_y = 3
+    dot_w = 2
+    dot_h = 2
+    pitch = 12
+    contiguous = 0
+  else
+    raise "value_error", "unknown digit style"
+  end
+  if count == nil || count <= 0
+    return
+  end
+  count = int(count)
+  if count > 9
+    count = 9
+  end
+  x = int(x)
+  y = int(y)
+  value = int(value)
+  var limit = 1
+  var k = 0
+  while k < count
+    limit = limit * 10
+    k = k + 1
+  end
+  var v = value % limit
+  if v < 0
+    v = 0
+  end
+  var div = int(limit / 10)
+  var i = 0
+  while i < count
+    var d = int(v / div) % 10
+    var dx = x + i * pitch
+    if seg_rects != nil
+      var mask = MOCK_SEG_MASKS[d]
+      var s = 0
+      while s < 7
+        var rect = seg_rects[s]
+        var sc = alt
+        if (mask & (1 << s)) != 0
+          sc = color
+        end
+        if sc != nil
+          cw_fill_rect(dx + rect[0], y + rect[1], rect[2], rect[3], sc)
+        end
+        s = s + 1
+      end
+    else
+      if alt != nil
+        mock_bitmap_digit(glyphs, cols, rows, pitch_x, pitch_y, dot_w, dot_h, shear, contiguous, dx + 1, y + 1, d, alt)
+      end
+      mock_bitmap_digit(glyphs, cols, rows, pitch_x, pitch_y, dot_w, dot_h, shear, contiguous, dx, y, d, color)
+    end
+    div = int(div / 10)
+    i = i + 1
+  end
+end
+
 def cw_width()
   return MOCK_W
 end

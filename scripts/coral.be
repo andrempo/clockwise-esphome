@@ -23,21 +23,24 @@ var PAL_SIZE = 48
 var PAL_MAX = 47
 var TAU = 6.283185307179586
 
-# Palette stops: [position 0..1, r, g, b].
+# Palette stops: deep-sea teal -> violet -> magenta -> coral -> tangerine -> gold/cream.
 var PAL_ANCHORS = [
-  [0.00, 2, 4, 16],
-  [0.18, 18, 4, 52],
-  [0.34, 78, 8, 104],
-  [0.50, 168, 20, 110],
-  [0.64, 235, 54, 82],
-  [0.78, 255, 116, 44],
-  [0.89, 255, 176, 64],
-  [0.96, 255, 224, 142],
-  [1.00, 255, 244, 200],
+  [0.00, 2, 6, 18],
+  [0.16, 6, 20, 54],
+  [0.30, 10, 58, 92],
+  [0.42, 62, 24, 104],
+  [0.56, 154, 28, 114],
+  [0.68, 232, 62, 82],
+  [0.80, 255, 124, 48],
+  [0.90, 255, 184, 72],
+  [0.96, 255, 226, 144],
+  [1.00, 255, 244, 204],
 ]
 
 var pal = []
 var lut = []
+var lut_edge = []
+var edge_mask = []
 var A = []
 var B = []
 var nA = []
@@ -153,6 +156,28 @@ end
 def setup()
   pal = build_palette()
   lut = build_lut()
+  lut_edge = []
+  var li = 0
+  while li < 256
+    lut_edge.push(cw_lerp_color(lut[li], cw_rgb(2, 5, 16), 0.36))
+    li = li + 1
+  end
+  edge_mask = []
+  var ey = 0
+  while ey < N
+    var ex = 0
+    while ex < N
+      var ddx = ex * 2 - 31
+      var ddy = ey * 2 - 31
+      if ddx * ddx + ddy * ddy > 324
+        edge_mask.push(1)
+      else
+        edge_mask.push(0)
+      end
+      ex = ex + 1
+    end
+    ey = ey + 1
+  end
   clock_bg = rgb(3, 5, 16)
   clock_border = rgb(252, 154, 90)
   clock_text = rgb(255, 238, 190)
@@ -183,52 +208,6 @@ def setup()
 end
 
 # Bold 5x7 reef-plate digits for the chamfered tide-glass clock.
-var CORAL_DIGITS = [
-  [31, 27, 27, 27, 27, 27, 31],   # 0
-  [ 6, 14,  6,  6,  6,  6, 15],   # 1
-  [31,  3,  3, 31, 24, 24, 31],   # 2
-  [31,  3,  3, 31,  3,  3, 31],   # 3
-  [27, 27, 27, 31,  3,  3,  3],   # 4
-  [31, 24, 24, 31,  3,  3, 31],   # 5
-  [31, 24, 24, 31, 27, 27, 31],   # 6
-  [31,  3,  3,  6,  6, 12, 12],   # 7
-  [31, 27, 27, 31, 27, 27, 31],   # 8
-  [31, 27, 27, 31,  3,  3, 31]    # 9
-]
-
-def draw_coral_digit(x, y, d, col, shadow)
-  var rows = CORAL_DIGITS[d]
-  var r = 0
-  while r < 7
-    var bits = rows[r]
-    var c = 0
-    while c < 5
-      if ((bits >> (4 - c)) & 1) != 0
-        var s0 = c
-        while c < 5 && ((bits >> (4 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + s0 + 1, y + r + 1, c - s0, 1, shadow)
-      else
-        c = c + 1
-      end
-    end
-    c = 0
-    while c < 5
-      if ((bits >> (4 - c)) & 1) != 0
-        var m0 = c
-        while c < 5 && ((bits >> (4 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + m0, y + r, c - m0, 1, col)
-      else
-        c = c + 1
-      end
-    end
-    r = r + 1
-  end
-end
-
 def draw_clock(now)
   # Chamfered tide-glass plate (34x11, top-left) with warm coral/gold rim.
   cw_fill_rect(3, 1, 30, 1, clock_bg)
@@ -248,16 +227,14 @@ def draw_clock(now)
   var hh = cw_hour()
   var mm = cw_minute()
   var sh = cw_rgb(148, 36, 72)
-  draw_coral_digit(5, 3, int(hh / 10), clock_text, sh)
-  draw_coral_digit(11, 3, hh % 10, clock_text, sh)
+  cw_digits("arcade", 5, 3, hh, 2, clock_text, sh)
   var ccol = cw_rgb(136, 86, 60)
   if (now % 1000) < 500
     ccol = clock_text
   end
   cw_fill_rect(17, 4, 2, 2, ccol)
   cw_fill_rect(17, 7, 2, 2, ccol)
-  draw_coral_digit(20, 3, int(mm / 10), clock_text, sh)
-  draw_coral_digit(26, 3, mm % 10, clock_text, sh)
+  cw_digits("arcade", 20, 3, mm, 2, clock_text, sh)
 end
 
 def update()
@@ -354,7 +331,11 @@ def update()
       if qi > 255
         qi = 255
       end
-      cw_fill_rect(bx, by, 2, 2, lut[qi])
+      if edge_mask[base + gx] != 0
+        cw_fill_rect(bx, by, 2, 2, lut_edge[qi])
+      else
+        cw_fill_rect(bx, by, 2, 2, lut[qi])
+      end
       gx = gx + 1
       bx = bx + 2
     end

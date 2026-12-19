@@ -813,60 +813,21 @@ def draw_particles()
 end
 
 # Bold 5x7 arcade score digits (2px vertical stems, solid bars).
-var AM_DIGITS = [
-  [31, 27, 27, 27, 27, 27, 31],   # 0
-  [ 6, 14,  6,  6,  6,  6, 15],   # 1
-  [31,  3,  3, 31, 24, 24, 31],   # 2
-  [31,  3,  3, 31,  3,  3, 31],   # 3
-  [27, 27, 27, 31,  3,  3,  3],   # 4
-  [31, 24, 24, 31,  3,  3, 31],   # 5
-  [31, 24, 24, 31, 27, 27, 31],   # 6
-  [31,  3,  3,  6,  6, 12, 12],   # 7
-  [31, 27, 27, 31, 27, 27, 31],   # 8
-  [31, 27, 27, 31,  3,  3, 31]    # 9
-]
-
-def draw_am_digit(x, y, d, col)
-  var rows = AM_DIGITS[d]
-  var r = 0
-  while r < 7
-    var bits = rows[r]
-    var c = 0
-    while c < 5
-      if ((bits >> (4 - c)) & 1) != 0
-        var s0 = c
-        while c < 5 && ((bits >> (4 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + s0, y + r, c - s0, 1, col)
-      else
-        c = c + 1
-      end
-    end
-    r = r + 1
-  end
-end
-
 def draw_hud()
   # Left: 4-digit arcade score. Right: bold arcade HH:MM with blinking colon.
   var sc = score % 10000
-  draw_am_digit(2, 1, int(sc / 1000) % 10, C_SCORE)
-  draw_am_digit(8, 1, int(sc / 100) % 10, C_SCORE)
-  draw_am_digit(14, 1, int(sc / 10) % 10, C_SCORE)
-  draw_am_digit(20, 1, sc % 10, C_SCORE)
+  cw_digits("arcade", 2, 1, sc, 4, C_SCORE)
 
   var hh = cw_hour()
   var mm = cw_minute()
-  draw_am_digit(36, 1, int(hh / 10), C_TIME)
-  draw_am_digit(42, 1, hh % 10, C_TIME)
+  cw_digits("arcade", 36, 1, hh, 2, C_TIME)
   var cc = C_COLON_DIM
   if (cw_second() % 2) == 0
     cc = C_COLON
   end
   cw_fill_rect(48, 2, 2, 2, cc)
   cw_fill_rect(48, 5, 2, 2, cc)
-  draw_am_digit(51, 1, int(mm / 10), C_TIME)
-  draw_am_digit(57, 1, mm % 10, C_TIME)
+  cw_digits("arcade", 51, 1, mm, 2, C_TIME)
 end
 
 def draw_banner(now)

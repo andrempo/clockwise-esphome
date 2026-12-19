@@ -17,7 +17,7 @@ var GW = 32
 var GH = 32
 var CELLS = 1024
 var AGE_MAX = 24
-var GEN_MS = 125          # ~8 generations per second
+var GEN_MS = 140          # ~7 generations per second
 
 var MIN_POP = 24          # below this, re-seed immediately
 var QUIET_POP = 40        # below this, count quiet generations
@@ -61,13 +61,13 @@ var PULSAR_ROWS = [
 
 # Cyclic-looking age anchors: [age index 0..23, r, g, b].
 var AGE_ANCHORS = [
-  [0, 255, 252, 232],   # newborn: near-white warm
-  [2, 150, 255, 150],   # young: bright mint
-  [5, 40, 225, 205],    # cyan
-  [9, 30, 160, 245],    # azure blue
-  [14, 65, 85, 235],    # blue-violet
-  [19, 120, 55, 190],   # purple
-  [23, 42, 18, 90],     # old: deep dim indigo
+  [0, 255, 244, 210],   # newborn: warm cream firefly
+  [2, 182, 255, 188],   # young: pale mint
+  [5, 64, 232, 190],    # aqua
+  [9, 28, 174, 220],    # cyan-blue
+  [14, 38, 112, 208],   # cobalt
+  [19, 80, 66, 166],    # indigo-violet
+  [23, 22, 20, 64],     # old: deep dim indigo
 ]
 
 var pal = []
@@ -391,47 +391,6 @@ def draw_grid()
 end
 
 # 5x7 bold digits rendered as 2x2 Life-cell blocks (2px strokes).
-var LIFE_DIGITS = [
-  [31, 27, 27, 27, 27, 27, 31],   # 0
-  [ 6, 14,  6,  6,  6,  6, 15],   # 1
-  [31,  3,  3, 31, 24, 24, 31],   # 2
-  [31,  3,  3, 31,  3,  3, 31],   # 3
-  [27, 27, 27, 31,  3,  3,  3],   # 4
-  [31, 24, 24, 31,  3,  3, 31],   # 5
-  [31, 24, 24, 31, 27, 27, 31],   # 6
-  [31,  3,  3,  6,  6, 12, 12],   # 7
-  [31, 27, 27, 31, 27, 27, 31],   # 8
-  [31, 27, 27, 31,  3,  3, 31]    # 9
-]
-
-def draw_life_digit(x, y, d, col, shadow)
-  var rows = LIFE_DIGITS[d]
-  var r = 0
-  while r < 7
-    var bits = rows[r]
-    var c = 0
-    while c < 5
-      if ((bits >> (4 - c)) & 1) != 0
-        cw_fill_rect(x + c * 2 + 1, y + r * 2 + 1, 2, 2, shadow)
-      end
-      c = c + 1
-    end
-    r = r + 1
-  end
-  r = 0
-  while r < 7
-    var bits = rows[r]
-    var c = 0
-    while c < 5
-      if ((bits >> (4 - c)) & 1) != 0
-        cw_fill_rect(x + c * 2, y + r * 2, 2, 2, col)
-      end
-      c = c + 1
-    end
-    r = r + 1
-  end
-end
-
 def draw_clock(now)
   cw_fill_rect(0, 0, 64, CLOCK_H, clock_bg)
   cw_frame_rect(0, 0, 64, CLOCK_H, clock_border)
@@ -439,8 +398,7 @@ def draw_clock(now)
   var sh = cw_rgb(36, 150, 200)
   var hh = cw_hour()
   var mm = cw_minute()
-  draw_life_digit(5, 2, int(hh / 10), col, sh)
-  draw_life_digit(17, 2, hh % 10, col, sh)
+  cw_digits("arcade2", 5, 2, hh, 2, col, sh)
   if (now % 1000) < 500
     cw_fill_rect(30, 4, 4, 4, col)
     cw_fill_rect(30, 10, 4, 4, col)
@@ -448,8 +406,7 @@ def draw_clock(now)
     cw_fill_rect(30, 4, 4, 4, cw_rgb(42, 52, 96))
     cw_fill_rect(30, 10, 4, 4, cw_rgb(42, 52, 96))
   end
-  draw_life_digit(37, 2, int(mm / 10), col, sh)
-  draw_life_digit(49, 2, mm % 10, col, sh)
+  cw_digits("arcade2", 37, 2, mm, 2, col, sh)
 end
 
 def setup()

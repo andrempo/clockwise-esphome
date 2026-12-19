@@ -266,26 +266,6 @@ def step_snake()
 end
 
 # Compact 5x7 LCD 7-segment digits for the status-bar clock.
-var LCD_SEG_DIGITS = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111]
-var LCD_SEG_RECTS = [
-  [1, 0, 3, 1], [4, 1, 1, 2], [4, 4, 1, 2], [1, 6, 3, 1],
-  [0, 4, 1, 2], [0, 1, 1, 2], [1, 3, 3, 1]
-]
-
-def draw_lcd_digit(x, y, d, on_col, off_col)
-  var mask = LCD_SEG_DIGITS[d]
-  var s = 0
-  while s < 7
-    var r = LCD_SEG_RECTS[s]
-    var col = off_col
-    if (mask & (1 << s)) != 0
-      col = on_col
-    end
-    cw_fill_rect(x + r[0], y + r[1], r[2], r[3], col)
-    s = s + 1
-  end
-end
-
 def draw_status(now)
   cw_frame_rect(0, 0, 64, 64, DARK)
 
@@ -304,16 +284,14 @@ def draw_status(now)
   var ghost = GRID
   var hh = cw_hour()
   var mm = cw_minute()
-  draw_lcd_digit(33, 1, int(hh / 10), DARK, ghost)
-  draw_lcd_digit(39, 1, hh % 10, DARK, ghost)
+  cw_digits("seg", 33, 1, hh, 2, DARK, ghost)
   cw_fill_rect(45, 2, 2, 2, ghost)
   cw_fill_rect(45, 5, 2, 2, ghost)
   if (now % 1000) < 500
     cw_fill_rect(45, 2, 2, 2, DARK)
     cw_fill_rect(45, 5, 2, 2, DARK)
   end
-  draw_lcd_digit(48, 1, int(mm / 10), DARK, ghost)
-  draw_lcd_digit(54, 1, mm % 10, DARK, ghost)
+  cw_digits("seg", 48, 1, mm, 2, DARK, ghost)
 end
 
 def draw_game()

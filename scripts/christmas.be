@@ -225,66 +225,18 @@ def update_snow(dt)
 end
 
 # Warm festive 5x7 bold digits for the holiday clock.
-var XMAS_DIGITS = [
-  [31, 27, 27, 27, 27, 27, 31],   # 0
-  [ 6, 14,  6,  6,  6,  6, 15],   # 1
-  [31,  3,  3, 31, 24, 24, 31],   # 2
-  [31,  3,  3, 31,  3,  3, 31],   # 3
-  [27, 27, 27, 31,  3,  3,  3],   # 4
-  [31, 24, 24, 31,  3,  3, 31],   # 5
-  [31, 24, 24, 31, 27, 27, 31],   # 6
-  [31,  3,  3,  6,  6, 12, 12],   # 7
-  [31, 27, 27, 31, 27, 27, 31],   # 8
-  [31, 27, 27, 31,  3,  3, 31]    # 9
-]
-
-def draw_xmas_digit(x, y, d, col, shadow)
-  var rows = XMAS_DIGITS[d]
-  var r = 0
-  while r < 7
-    var bits = rows[r]
-    var c = 0
-    while c < 5
-      if ((bits >> (4 - c)) & 1) != 0
-        var s0 = c
-        while c < 5 && ((bits >> (4 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + s0 + 1, y + r + 1, c - s0, 1, shadow)
-      else
-        c = c + 1
-      end
-    end
-    c = 0
-    while c < 5
-      if ((bits >> (4 - c)) & 1) != 0
-        var m0 = c
-        while c < 5 && ((bits >> (4 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + m0, y + r, c - m0, 1, col)
-      else
-        c = c + 1
-      end
-    end
-    r = r + 1
-  end
-end
-
 def draw_clock()
   var hh = cw_hour()
   var mm = cw_minute()
   var sh = cw_rgb(98, 18, 22)
-  draw_xmas_digit(3, 2, int(hh / 10), WARM, sh)
-  draw_xmas_digit(9, 2, hh % 10, WARM, sh)
+  cw_digits("arcade", 3, 2, hh, 2, WARM, sh)
   var ccol = GOLD_DIM
   if (cw_millis() % 1000) < 500
     ccol = GOLD
   end
   cw_fill_rect(15, 3, 2, 2, ccol)
   cw_fill_rect(15, 6, 2, 2, ccol)
-  draw_xmas_digit(18, 2, int(mm / 10), WARM, sh)
-  draw_xmas_digit(24, 2, mm % 10, WARM, sh)
+  cw_digits("arcade", 18, 2, mm, 2, WARM, sh)
 end
 
 def update()

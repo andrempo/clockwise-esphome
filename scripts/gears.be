@@ -105,8 +105,22 @@ def setup()
 end
 
 def draw_gear(cx, cy, rb, rt, n, angle, body_c, tooth_c, hub_c, hole_r)
-  # Solid gear body, radial teeth, hollow centre with four rotating spokes.
+  # Beveled gear: drop shadow, body, dark inner rim + highlight arc, radial
+  # teeth with their own shadow, dark hub with spokes and glowing pin.
+  var dark = cw_scale_color(body_c, 0.52)
+  var hi = cw_scale_color(body_c, 1.28)
+  cw_fill_circle(cx + 1, cy + 1, rb, C_BG_DARK)
   cw_fill_circle(cx, cy, rb, body_c)
+  if rb >= 5
+    cw_circle(cx, cy, rb - 2, dark)
+    var ha = 204
+    while ha <= 268
+      var hx = cx + round_i(COS_T[ha] * (rb - 3.0))
+      var hy = cy + round_i(SIN_T[ha] * (rb - 3.0))
+      cw_pixel(hx, hy, hi)
+      ha = ha + 12
+    end
+  end
   var step = 360.0 / n
   var k = 0
   while k < n
@@ -120,11 +134,13 @@ def draw_gear(cx, cy, rb, rt, n, angle, body_c, tooth_c, hub_c, hole_r)
     var y0 = cy + round_i(sa * (rb - 1))
     var x1 = cx + round_i(ca * rt)
     var y1 = cy + round_i(sa * rt)
+    cw_line(x0 + 1, y0 + 1, x1 + 1, y1 + 1, C_BG_DARK)
     cw_line(x0, y0, x1, y1, tooth_c)
     k = k + 1
   end
   if hole_r > 0
     cw_fill_circle(cx, cy, hole_r, C_BG_DARK)
+    cw_circle(cx, cy, hole_r + 1, dark)
     var s = 0
     while s < 4
       var si = int(angle + s * 90.0) % 360
@@ -134,6 +150,7 @@ def draw_gear(cx, cy, rb, rt, n, angle, body_c, tooth_c, hub_c, hole_r)
       var sx = cx + round_i(COS_T[si] * hole_r)
       var sy = cy + round_i(SIN_T[si] * hole_r)
       cw_line(cx, cy, sx, sy, body_c)
+      cw_line(cx + 1, cy + 1, sx + 1, sy + 1, dark)
       s = s + 1
     end
   end

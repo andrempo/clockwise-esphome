@@ -1,6 +1,7 @@
 #include "script_clockface.h"
 #include "script_storage.h"
 #include "clockwise_component.h"
+#include "clock_digits.h"
 
 #include "esphome/core/log.h"
 #include "esp_random.h"
@@ -108,6 +109,11 @@ Adafruit_GFX *gfx(bvm *vm) {
   if (!canvas || !canvas->getBuffer())
     be_raise(vm, "value_error", "display not ready");
   return canvas;
+}
+
+void gfxFillRect(void *ctx, int x, int y, int w, int h, uint16_t color) {
+  static_cast<Adafruit_GFX *>(ctx)->fillRect((int16_t) x, (int16_t) y, (int16_t) w,
+                                              (int16_t) h, color);
 }
 
 
@@ -328,6 +334,25 @@ int l_text_width(bvm *vm) {
   be_return(vm);
 }
 
+// cw_digits(style, x, y, value, count, color [, alt]): draw zero-padded decimal
+// digits in a shared style.  `alt` is the drop-shadow colour for bitmap styles
+// or the unlit-segment colour for seven-segment styles.
+int l_digits(bvm *vm) {
+  requireArgs(vm, 6);
+  const char *style = argStr(vm, 1);
+  int x = argInt(vm, 2);
+  int y = argInt(vm, 3);
+  int value = argInt(vm, 4);
+  int count = argInt(vm, 5);
+  uint16_t color = (uint16_t) argInt(vm, 6);
+  bool has_alt = be_top(vm) >= 7 && !be_isnil(vm, 7);
+  uint16_t alt = has_alt ? (uint16_t) argInt(vm, 7) : 0;
+  Adafruit_GFX *g = gfx(vm);
+  if (!clock_digits_draw(style, x, y, value, count, color, has_alt ? 1 : 0, alt, gfxFillRect, g))
+    be_raise(vm, "value_error", "unknown digit style");
+  be_return_nil(vm);
+}
+
 int l_width(bvm *vm) {
   be_pushint(vm, gfx(vm)->width());
   be_return(vm);
@@ -515,6 +540,7 @@ void startRuntime(const std::string &name, const std::string &filename,
   be_regfunc(vm, "cw_fill_circle", l_fill_circle);
   be_regfunc(vm, "cw_text", l_text);
   be_regfunc(vm, "cw_text_width", l_text_width);
+  be_regfunc(vm, "cw_digits", l_digits);
   be_regfunc(vm, "cw_width", l_width);
   be_regfunc(vm, "cw_height", l_height);
   be_regfunc(vm, "cw_millis", l_millis);

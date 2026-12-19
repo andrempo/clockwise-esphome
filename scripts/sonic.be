@@ -484,19 +484,7 @@ def draw_sparkles()
   end
 end
 
-# 16-bit italic HUD digits: 6x8, 2px strokes, top three rows sheared right.
-var HUD_DIGITS = [
-  [30, 51, 51, 51, 51, 51, 51, 30],   # 0
-  [12, 28, 12, 12, 12, 12, 12, 30],   # 1
-  [30, 51,  3,  6, 12, 24, 48, 63],   # 2
-  [30, 51,  3, 14,  3,  3, 51, 30],   # 3
-  [ 6, 14, 30, 54, 63,  6,  6,  6],   # 4
-  [63, 48, 48, 62,  3,  3, 51, 30],   # 5
-  [30, 51, 48, 62, 51, 51, 51, 30],   # 6
-  [63,  3,  6,  6, 12, 12, 12, 12],   # 7
-  [30, 51, 51, 30, 51, 51, 51, 30],   # 8
-  [30, 51, 51, 51, 31,  3, 51, 30]    # 9
-]
+# Italic HUD "X" label glyph: top three rows sheared right like cw_digits("hud").
 var HUD_X_ROWS = [17, 27, 14, 4, 14, 27, 17, 0]
 
 def draw_hud_glyph(x, y, rows, w, col, shadow)
@@ -538,10 +526,6 @@ def draw_hud_glyph(x, y, rows, w, col, shadow)
   end
 end
 
-def draw_hud_digit(x, y, d, col, shadow)
-  draw_hud_glyph(x, y, HUD_DIGITS[d], 6, col, shadow)
-end
-
 def draw_hud(cur_hour, cur_minute, cur_second)
   # spinning gold ring icon (7x7 at x1..7, y1..7)
   cw_fill_rect(3, 1, 3, 1, GOLD_HI)
@@ -554,22 +538,19 @@ def draw_hud(cur_hour, cur_minute, cur_second)
   cw_fill_rect(3, 7, 3, 1, GOLD_OUT)
 
   # bold italic HUD time: HH:MM
-  draw_hud_digit(9, 1, int(cur_hour / 10), HUD_TIME, HUD_SHADOW)
-  draw_hud_digit(16, 1, cur_hour % 10, HUD_TIME, HUD_SHADOW)
+  cw_digits("hud", 9, 1, cur_hour, 2, HUD_TIME, HUD_SHADOW)
   if (cur_second % 2) == 0
     cw_fill_rect(26, 5, 2, 2, HUD_SHADOW)
     cw_fill_rect(26, 8, 2, 2, HUD_SHADOW)
     cw_fill_rect(25, 4, 2, 2, HUD_TIME)
     cw_fill_rect(25, 7, 2, 2, HUD_TIME)
   end
-  draw_hud_digit(28, 1, int(cur_minute / 10), HUD_TIME, HUD_SHADOW)
-  draw_hud_digit(35, 1, cur_minute % 10, HUD_TIME, HUD_SHADOW)
+  cw_digits("hud", 28, 1, cur_minute, 2, HUD_TIME, HUD_SHADOW)
 
   # "xNN" ring counter in matching gold italic type
   draw_hud_glyph(43, 1, HUD_X_ROWS, 5, HUD_COUNT, HUD_SHADOW)
   var cnt = ring_count % 100
-  draw_hud_digit(49, 1, int(cnt / 10), HUD_COUNT, HUD_SHADOW)
-  draw_hud_digit(56, 1, cnt % 10, HUD_COUNT, HUD_SHADOW)
+  cw_digits("hud", 49, 1, cnt, 2, HUD_COUNT, HUD_SHADOW)
 end
 
 def setup()

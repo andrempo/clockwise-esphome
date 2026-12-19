@@ -745,40 +745,6 @@ def draw_enemy(x, y, ci, now, hit_until)
 end
 
 # Bold 5x7 arcade digits (2px vertical stems, solid bars).
-var BM_DIGITS = [
-  [31, 27, 27, 27, 27, 27, 31],   # 0
-  [ 6, 14,  6,  6,  6,  6, 15],   # 1
-  [31,  3,  3, 31, 24, 24, 31],   # 2
-  [31,  3,  3, 31,  3,  3, 31],   # 3
-  [27, 27, 27, 31,  3,  3,  3],   # 4
-  [31, 24, 24, 31,  3,  3, 31],   # 5
-  [31, 24, 24, 31, 27, 27, 31],   # 6
-  [31,  3,  3,  6,  6, 12, 12],   # 7
-  [31, 27, 27, 31, 27, 27, 31],   # 8
-  [31, 27, 27, 31,  3,  3, 31]    # 9
-]
-
-def draw_bm_digit(x, y, d, col)
-  var rows = BM_DIGITS[d]
-  var r = 0
-  while r < 7
-    var bits = rows[r]
-    var c = 0
-    while c < 5
-      if ((bits >> (4 - c)) & 1) != 0
-        var s0 = c
-        while c < 5 && ((bits >> (4 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + s0, y + r, c - s0, 1, col)
-      else
-        c = c + 1
-      end
-    end
-    r = r + 1
-  end
-end
-
 def draw_bm_label_char(x, y, rows, col)
   var r = 0
   while r < 5
@@ -817,16 +783,14 @@ def draw_hud(now)
   # Chunky arcade HH:MM centered between caption and bomb.
   var hh = cw_hour()
   var mm = cw_minute()
-  draw_bm_digit(23, 1, int(hh / 10), C_HUD_TIME)
-  draw_bm_digit(29, 1, hh % 10, C_HUD_TIME)
+  cw_digits("arcade", 23, 1, hh, 2, C_HUD_TIME)
   var cc = C_HUD_LINE
   if (int(now / 500) % 2) == 0
     cc = C_HUD_TIME
   end
   cw_fill_rect(35, 2, 2, 2, cc)
   cw_fill_rect(35, 5, 2, 2, cc)
-  draw_bm_digit(38, 1, int(mm / 10), C_HUD_TIME)
-  draw_bm_digit(44, 1, mm % 10, C_HUD_TIME)
+  cw_digits("arcade", 38, 1, mm, 2, C_HUD_TIME)
 
   draw_bomb_icon(55, 1)
 end

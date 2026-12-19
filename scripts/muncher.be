@@ -79,20 +79,6 @@ var GHOST_PERSONALITIES = [0, 1]   # 0 = BLINKY, 1 = PINKY
 var MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
               "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 
-# --- Clock digits: 3x5 bitmask rows, rendered at 2x scale (6x10 px) --------
-var DIGIT_MASKS = [
-  [7, 5, 5, 5, 7],
-  [2, 6, 2, 2, 7],
-  [7, 1, 7, 4, 7],
-  [7, 1, 7, 1, 7],
-  [5, 5, 7, 1, 1],
-  [7, 4, 7, 1, 7],
-  [7, 4, 7, 5, 7],
-  [7, 1, 1, 1, 1],
-  [7, 5, 7, 5, 7],
-  [7, 5, 7, 1, 7]
-]
-
 # --- Sprites ----------------------------------------------------------------
 # Muncher base frame masks (5x5), facing RIGHT.
 var PAC_BASE_0 = [
@@ -152,7 +138,6 @@ var gh_active = [true, true]
 var gh_respawn_at = [0, 0]
 var gh_frightened = [false, false]
 
-var digit_rle = []
 var pac_spr = []
 
 var bfs_vis = []
@@ -258,36 +243,6 @@ def mask_to_rle(m)
     r = r + 1
   end
   return runs
-end
-
-def build_digit_rle()
-  digit_rle = []
-  var d = 0
-  while d < 10
-    var runs = []
-    var row = 0
-    while row < 5
-      var bits = DIGIT_MASKS[d][row]
-      var col = 0
-      while col < 3
-        if ((bits >> (2 - col)) & 1) != 0
-          var start = col
-          while col < 3 && ((bits >> (2 - col)) & 1) != 0
-            col = col + 1
-          end
-          runs.push(start * 2)
-          runs.push(row * 2)
-          runs.push((col - start) * 2)
-          runs.push(2)
-        else
-          col = col + 1
-        end
-      end
-      row = row + 1
-    end
-    digit_rle.push(runs)
-    d = d + 1
-  end
 end
 
 def build_sprite_tables()
@@ -1369,18 +1324,8 @@ def draw_clock(now)
   # Arcade score-panel styling: blinking "1UP" header, yellow score time
   # with a warm shadow, and the date in the same tiny arcade type.
   var col_shadow = cw_rgb(132, 58, 8)
-  var h1 = int(hh / 10)
-  var h2 = hh % 10
-  var m1 = int(mm / 10)
-  var m2 = mm % 10
-  cw_draw_rle(16, 27, digit_rle[h1], col_shadow)
-  cw_draw_rle(24, 27, digit_rle[h2], col_shadow)
-  cw_draw_rle(36, 27, digit_rle[m1], col_shadow)
-  cw_draw_rle(44, 27, digit_rle[m2], col_shadow)
-  cw_draw_rle(15, 26, digit_rle[h1], C_CLOCK)
-  cw_draw_rle(23, 26, digit_rle[h2], C_CLOCK)
-  cw_draw_rle(35, 26, digit_rle[m1], C_CLOCK)
-  cw_draw_rle(43, 26, digit_rle[m2], C_CLOCK)
+  cw_digits("tiny2", 15, 26, hh, 2, C_CLOCK, col_shadow)
+  cw_digits("tiny2", 35, 26, mm, 2, C_CLOCK, col_shadow)
 
   if (cw_second() % 2) == 0
     cw_fill_rect(32, 29, 2, 2, col_shadow)
@@ -1490,7 +1435,6 @@ end
 
 # --- Script entry points ----------------------------------------------------
 def setup()
-  build_digit_rle()
   build_sprite_tables()
 
   bfs_vis = []

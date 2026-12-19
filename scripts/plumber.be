@@ -345,52 +345,6 @@ def update_mario(now)
 end
 
 # Chunky 6x8 block-letter digits for the two time blocks.
-var PL_DIGITS = [
-  [30, 51, 51, 51, 51, 51, 51, 30],   # 0
-  [12, 28, 12, 12, 12, 12, 12, 30],   # 1
-  [30, 51,  3,  6, 12, 24, 48, 63],   # 2
-  [30, 51,  3, 14,  3,  3, 51, 30],   # 3
-  [ 6, 14, 30, 54, 63,  6,  6,  6],   # 4
-  [63, 48, 48, 62,  3,  3, 51, 30],   # 5
-  [30, 51, 48, 62, 51, 51, 51, 30],   # 6
-  [63,  3,  6,  6, 12, 12, 12, 12],   # 7
-  [30, 51, 51, 30, 51, 51, 51, 30],   # 8
-  [30, 51, 51, 51, 31,  3, 51, 30]    # 9
-]
-
-def draw_pl_digit(x, y, d, col, shadow)
-  var rows = PL_DIGITS[d]
-  var r = 0
-  while r < 8
-    var bits = rows[r]
-    var c = 0
-    while c < 6
-      if ((bits >> (5 - c)) & 1) != 0
-        var s0 = c
-        while c < 6 && ((bits >> (5 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + s0 + 1, y + r + 1, c - s0, 1, shadow)
-      else
-        c = c + 1
-      end
-    end
-    c = 0
-    while c < 6
-      if ((bits >> (5 - c)) & 1) != 0
-        var m0 = c
-        while c < 6 && ((bits >> (5 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + m0, y + r, c - m0, 1, col)
-      else
-        c = c + 1
-      end
-    end
-    r = r + 1
-  end
-end
-
 def draw_block(x, y, text)
   cw_draw_rle(x, y, BLOCK_RLE)
   var n = size(text)
@@ -401,7 +355,7 @@ def draw_block(x, y, text)
   var i = 0
   while i < n
     var d = string.byte(text[i], 0) - 48
-    draw_pl_digit(tx + i * 7, y + 5, d, main, shadow)
+    cw_digits("block", tx + i * 7, y + 5, d, 1, main, shadow)
     i = i + 1
   end
 end

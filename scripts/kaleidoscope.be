@@ -21,20 +21,24 @@ var LUT_MASK = 127
 var PI = 3.14159265
 var TWO_PI = 6.2831853
 
-# Cyclic rainbow/neon palette anchors: [position 0..1, r, g, b].
+# Curated jewel-toned stained-glass palette (ruby, coral, amber, emerald,
+# teal, sapphire, violet, orchid) — muted enough to stay elegant while the
+# 8-fold structure still reads clearly.
 var PAL_ANCHORS = [
-  [0.000, 255, 24, 72],
-  [0.125, 255, 128, 18],
-  [0.250, 255, 232, 48],
-  [0.375, 110, 255, 84],
-  [0.500, 24, 236, 224],
-  [0.625, 48, 118, 255],
-  [0.750, 138, 64, 255],
-  [0.875, 255, 46, 196],
-  [1.000, 255, 24, 72],
+  [0.000, 190, 38, 66],
+  [0.125, 226, 104, 48],
+  [0.250, 240, 182, 76],
+  [0.375, 146, 190, 92],
+  [0.500, 34, 156, 138],
+  [0.625, 34, 104, 184],
+  [0.750, 92, 68, 168],
+  [0.875, 174, 62, 146],
+  [1.000, 190, 38, 66],
 ]
 
 var pal = []
+var pal_edge = []
+var edge_mask = []
 
 # Per-block precomputed phase indices (all non-negative, masked when used).
 var ring_i = []
@@ -112,10 +116,34 @@ def setup()
   pal = build_palette()
   build_tables()
 
-  med_bg = cw_rgb(3, 5, 14)
-  med_border = cw_rgb(66, 96, 138)
-  med_text = cw_rgb(238, 244, 255)
-  dot_color = cw_rgb(212, 228, 255)
+  # Precompute a darkened outer palette for a subtle vignette.
+  pal_edge = []
+  var pi = 0
+  while pi < LUT_N
+    pal_edge.push(cw_lerp_color(pal[pi], cw_rgb(5, 7, 22), 0.42))
+    pi = pi + 1
+  end
+  edge_mask = []
+  var ey = 0
+  while ey < 32
+    var ex = 0
+    while ex < 32
+      var ddx = ex * 2 - 31
+      var ddy = ey * 2 - 31
+      if ddx * ddx + ddy * ddy > 289
+        edge_mask.push(1)
+      else
+        edge_mask.push(0)
+      end
+      ex = ex + 1
+    end
+    ey = ey + 1
+  end
+
+  med_bg = cw_rgb(4, 6, 18)
+  med_border = cw_rgb(196, 160, 92)
+  med_text = cw_rgb(244, 236, 214)
+  dot_color = cw_rgb(232, 220, 190)
   line_color = cw_rgb(3, 5, 14)
 
   anim_ms = 0
@@ -124,12 +152,14 @@ def setup()
 end
 
 def draw_kaleidoscope()
-  var ph_r = int(anim_ms * 0.006) & LUT_MASK
-  var ph_d = int(anim_ms * 0.005) & LUT_MASK
-  var ph_a = int(anim_ms * 0.008) & 31
-  var hue = int(anim_ms * 0.0035) & LUT_MASK
+  var ph_r = int(anim_ms * 0.0035) & LUT_MASK
+  var ph_d = int(anim_ms * 0.0028) & LUT_MASK
+  var ph_a = int(anim_ms * 0.0045) & 31
+  var hue = int(anim_ms * 0.0022) & LUT_MASK
 
   var pl = pal
+  var pe = pal_edge
+  var em = edge_mask
   var r1 = ring_i
   var dm = diamond_i
   var ar = arm_i
@@ -166,7 +196,11 @@ def draw_kaleidoscope()
       var cr = rp >> 4
       var ca = ap >> 4
       var cd = dp >> 5
-      var col = pl[(cr * 19 + ca * 37 + cd * 53 + hue) & LUT_MASK]
+      var ci = (cr * 19 + ca * 37 + cd * 53 + hue) & LUT_MASK
+      var col = pl[ci]
+      if em[by * 32 + bx] != 0
+        col = pe[ci]
+      end
       # Dark ring, spoke and diamond-grid contours turn the interference into
       # leaded-glass kaleidoscope wedges/rings while the interior colors flow.
       if (rp & 15) < 2 || (ap & 15) < 2 || (dp & 31) < 2
@@ -182,40 +216,6 @@ def draw_kaleidoscope()
 end
 
 # Bold 5x7 medallion digits (2px vertical stems, solid bars).
-var KAL_DIGITS = [
-  [31, 27, 27, 27, 27, 27, 31],   # 0
-  [ 6, 14,  6,  6,  6,  6, 15],   # 1
-  [31,  3,  3, 31, 24, 24, 31],   # 2
-  [31,  3,  3, 31,  3,  3, 31],   # 3
-  [27, 27, 27, 31,  3,  3,  3],   # 4
-  [31, 24, 24, 31,  3,  3, 31],   # 5
-  [31, 24, 24, 31, 27, 27, 31],   # 6
-  [31,  3,  3,  6,  6, 12, 12],   # 7
-  [31, 27, 27, 31, 27, 27, 31],   # 8
-  [31, 27, 27, 31,  3,  3, 31]    # 9
-]
-
-def draw_kal_digit(x, y, d, col)
-  var rows = KAL_DIGITS[d]
-  var r = 0
-  while r < 7
-    var bits = rows[r]
-    var c = 0
-    while c < 5
-      if ((bits >> (4 - c)) & 1) != 0
-        var s0 = c
-        while c < 5 && ((bits >> (4 - c)) & 1) != 0
-          c = c + 1
-        end
-        cw_fill_rect(x + s0, y + r, c - s0, 1, col)
-      else
-        c = c + 1
-      end
-    end
-    r = r + 1
-  end
-end
-
 def draw_clock(now)
   # Chamfered stained-glass medallion centered on the pattern.
   cw_fill_rect(16, 25, 32, 1, med_bg)
@@ -239,16 +239,14 @@ def draw_clock(now)
 
   var hh = cw_hour()
   var mm = cw_minute()
-  draw_kal_digit(19, 28, int(hh / 10), med_text)
-  draw_kal_digit(25, 28, hh % 10, med_text)
+  cw_digits("arcade", 19, 28, hh, 2, med_text)
   var ccol = cw_rgb(104, 80, 48)
   if (now % 1000) < 500
     ccol = cw_rgb(255, 212, 128)
   end
   cw_fill_rect(31, 29, 2, 2, ccol)
   cw_fill_rect(31, 32, 2, 2, ccol)
-  draw_kal_digit(34, 28, int(mm / 10), med_text)
-  draw_kal_digit(40, 28, mm % 10, med_text)
+  cw_digits("arcade", 34, 28, mm, 2, med_text)
 
   # Subtle 2x2 seconds bead orbiting near the outer edge.
   var sec = cw_second() + (now % 1000) / 1000.0
