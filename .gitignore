@@ -3,3 +3,7 @@
 .superpowers/
 __pycache__/
 secrets.yaml
+.agents/
+.claude/
+AGENTS.md
+opencode.json
