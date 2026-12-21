@@ -1,7 +1,7 @@
 [project]
 name = "clockwise-esphome"
 version = "0.1.0"
-description = "Add your description here"
+description = "ESPHome firmware and Berry clockfaces for the Clockwise 64x64 HUB75 LED matrix wall clock"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

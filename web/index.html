@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -169,8 +169,8 @@
 <header>
   <div class="brand"><span id="connDot" class="dot"></span>Clockwise</div>
   <div class="head-meta">
-    <span id="headIp">conectando…</span>
-    <span id="headTime">hora: —</span>
+    <span id="headIp">connecting…</span>
+    <span id="headTime">time: —</span>
   </div>
 </header>
 
@@ -180,81 +180,81 @@
       <h2>Clockfaces</h2>
       <span id="faceCount" class="muted"></span>
     </div>
-    <input id="faceSearch" type="search" placeholder="Buscar face" autocomplete="off" enterkeyhint="search">
+    <input id="faceSearch" type="search" placeholder="Search faces" autocomplete="off" enterkeyhint="search">
     <div id="faces" class="faces" aria-live="polite"></div>
     <p id="facesMsg" class="msg"></p>
   </section>
 
   <section class="card">
-    <h2>Brilho</h2>
+    <h2>Brightness</h2>
     <div class="control-row">
-      <input id="brightness" type="range" min="0" max="255" step="1" value="32" aria-label="Brilho">
+      <input id="brightness" type="range" min="0" max="255" step="1" value="32" aria-label="Brightness">
       <output id="brightnessVal">32</output>
     </div>
   </section>
 
   <section class="card">
-    <h2>Rotação</h2>
+    <h2>Rotation</h2>
     <label class="switch-row">
-      <span>Ativar rotação</span>
-      <input id="rotation" class="toggle" type="checkbox" aria-label="Ativar rotação">
+      <span>Enable rotation</span>
+      <input id="rotation" class="toggle" type="checkbox" aria-label="Enable rotation">
     </label>
-    <label class="section-label" for="interval">Intervalo entre faces (segundos)</label>
+    <label class="section-label" for="interval">Interval between faces (seconds)</label>
     <input id="interval" class="short" type="number" min="10" max="3600" step="10" value="10" inputmode="numeric">
   </section>
 
   <section class="card">
-    <h2>Data e hora</h2>
+    <h2>Date and time</h2>
     <label class="switch-row">
-      <span>Formato 24 horas<br><span class="muted" style="font-size:12px">Desligado: horas de 01 a 12</span></span>
-      <input id="use24h" class="toggle" type="checkbox" aria-label="Formato 24 horas">
+      <span>24-hour format<br><span class="muted" style="font-size:12px">Off: 12-hour clock (01 to 12)</span></span>
+      <input id="use24h" class="toggle" type="checkbox" aria-label="24-hour format">
     </label>
-    <label class="section-label" for="tzSelect">Fuso horário</label>
-    <select id="tzSelect" aria-label="Fuso horário"></select>
+    <label class="section-label" for="tzSelect">Timezone</label>
+    <select id="tzSelect" aria-label="Timezone"></select>
     <div id="tzCustomRow" class="stack" style="display:none; margin-top:10px">
-      <input id="tzCustom" type="text" maxlength="63" placeholder="POSIX TZ, ex.: EST5EDT,M3.2.0,M11.1.0" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button id="tzApply" class="btn-primary" type="button">Aplicar fuso personalizado</button>
+      <input id="tzCustom" type="text" maxlength="63" placeholder="POSIX TZ, e.g. EST5EDT,M3.2.0,M11.1.0" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="tzApply" class="btn-primary" type="button">Apply custom timezone</button>
     </div>
-    <p class="hint">Agora no dispositivo: <span id="localTime">—</span> · <span id="utcOffset">—</span> · <span id="tzActive">—</span></p>
+    <p class="hint">On device now: <span id="localTime">—</span> · <span id="utcOffset">—</span> · <span id="tzActive">—</span></p>
   </section>
 
   <section class="card">
-    <h2>Notificação</h2>
+    <h2>Notification</h2>
     <div class="stack">
-      <input id="notifMsg" type="text" maxlength="128" placeholder="Mensagem na base da matriz" autocomplete="off">
-      <label class="section-label" for="notifDur" style="margin:0">Duração (segundos)</label>
+      <input id="notifMsg" type="text" maxlength="128" placeholder="Message at the bottom of the display" autocomplete="off">
+      <label class="section-label" for="notifDur" style="margin:0">Duration (seconds)</label>
       <input id="notifDur" class="short" type="number" min="1" max="300" value="15" inputmode="numeric">
     </div>
     <div class="actions">
-      <button id="notifSend" type="button">Enviar</button>
-      <button id="notifClear" type="button" class="secondary">Limpar</button>
+      <button id="notifSend" type="button">Send</button>
+      <button id="notifClear" type="button" class="secondary">Clear</button>
     </div>
   </section>
 
   <section class="card">
-    <h2>Enviar clockface (.be)</h2>
+    <h2>Upload clockface (.be)</h2>
     <div class="stack">
       <input id="scriptFile" type="file" accept=".be,text/plain">
-      <input id="scriptName" type="text" placeholder="nome (ex: minha_face)" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button id="scriptUpload" class="btn-primary" type="button">Enviar script</button>
+      <input id="scriptName" type="text" placeholder="name (e.g. my_face)" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="scriptUpload" class="btn-primary" type="button">Upload script</button>
     </div>
     <p id="scriptMsg" class="msg"></p>
-    <p class="hint">Um nome novo aparece na lista após reiniciar o dispositivo. Para atualizar uma face já existente, envie o arquivo e toque nela novamente (ou reinicie).</p>
+    <p class="hint">A new name appears in the list after restarting the device. To update an existing face, upload the file and tap the face again (or restart).</p>
   </section>
 
   <section class="card">
-    <h2>Sistema</h2>
+    <h2>System</h2>
     <dl class="stats">
-      <div><dt>Face ativa</dt><dd id="stFace">—</dd></div>
+      <div><dt>Active face</dt><dd id="stFace">—</dd></div>
       <div><dt>WiFi / IP</dt><dd id="stNet">—</dd></div>
-      <div><dt>Hora (SNTP)</dt><dd id="stTime">—</dd></div>
-      <div><dt>Notificação</dt><dd id="stNotif">—</dd></div>
-      <div><dt>Heap livre</dt><dd id="stHeap">—</dd></div>
-      <div><dt>Maior bloco</dt><dd id="stLargest">—</dd></div>
+      <div><dt>Time (SNTP)</dt><dd id="stTime">—</dd></div>
+      <div><dt>Notification</dt><dd id="stNotif">—</dd></div>
+      <div><dt>Free heap</dt><dd id="stHeap">—</dd></div>
+      <div><dt>Largest block</dt><dd id="stLargest">—</dd></div>
       <div><dt>Uptime</dt><dd id="stUptime">—</dd></div>
-      <div><dt>Faces registradas</dt><dd id="stFaces">—</dd></div>
+      <div><dt>Registered faces</dt><dd id="stFaces">—</dd></div>
     </dl>
-    <button id="restart" class="btn-danger" type="button">Reiniciar dispositivo</button>
+    <button id="restart" class="btn-danger" type="button">Restart device</button>
   </section>
 </main>
 
@@ -321,32 +321,32 @@
 
   const TZ_CUSTOM = '__custom__';
   const TZ_PRESETS = [
-    { value: '', label: 'Padrão do firmware' },
+    { value: '', label: 'Firmware default' },
     { value: 'UTC0', label: 'UTC (UTC+0)' },
     { value: '<-02>2', label: 'Fernando de Noronha (UTC-2)' },
-    { value: '<-03>3', label: 'Brasília / São Paulo (UTC-3)' },
+    { value: '<-03>3', label: 'Brasilia / Sao Paulo (UTC-3)' },
     { value: '<-04>4', label: 'Manaus (UTC-4)' },
-    { value: '<-05>5', label: 'Rio Branco / Bogotá / Lima (UTC-5)' },
+    { value: '<-05>5', label: 'Rio Branco / Bogota / Lima (UTC-5)' },
     { value: '<-04>4<-03>,M9.1.6/24,M4.1.6/24', label: 'Santiago (UTC-4/-3)' },
-    { value: 'CST6', label: 'Cidade do México (UTC-6)' },
-    { value: 'EST5EDT,M3.2.0,M11.1.0', label: 'Nova York (UTC-5/-4)' },
+    { value: 'CST6', label: 'Mexico City (UTC-6)' },
+    { value: 'EST5EDT,M3.2.0,M11.1.0', label: 'New York (UTC-5/-4)' },
     { value: 'CST6CDT,M3.2.0,M11.1.0', label: 'Chicago (UTC-6/-5)' },
     { value: 'MST7MDT,M3.2.0,M11.1.0', label: 'Denver (UTC-7/-6)' },
     { value: 'PST8PDT,M3.2.0,M11.1.0', label: 'Los Angeles (UTC-8/-7)' },
     { value: 'HST10', label: 'Honolulu (UTC-10)' },
-    { value: 'GMT0BST,M3.5.0/1,M10.5.0', label: 'Londres (UTC+0/+1)' },
-    { value: 'WET0WEST,M3.5.0/1,M10.5.0', label: 'Lisboa (UTC+0/+1)' },
-    { value: 'CET-1CEST,M3.5.0,M10.5.0/3', label: 'Paris / Berlim / Madri / Roma (UTC+1/+2)' },
-    { value: 'EET-2EEST,M3.5.0/3,M10.5.0/4', label: 'Atenas (UTC+2/+3)' },
-    { value: 'MSK-3', label: 'Moscou (UTC+3)' },
-    { value: 'SAST-2', label: 'Joanesburgo (UTC+2)' },
+    { value: 'GMT0BST,M3.5.0/1,M10.5.0', label: 'London (UTC+0/+1)' },
+    { value: 'WET0WEST,M3.5.0/1,M10.5.0', label: 'Lisbon (UTC+0/+1)' },
+    { value: 'CET-1CEST,M3.5.0,M10.5.0/3', label: 'Paris / Berlin / Madrid / Rome (UTC+1/+2)' },
+    { value: 'EET-2EEST,M3.5.0/3,M10.5.0/4', label: 'Athens (UTC+2/+3)' },
+    { value: 'MSK-3', label: 'Moscow (UTC+3)' },
+    { value: 'SAST-2', label: 'Johannesburg (UTC+2)' },
     { value: 'EET-2EEST,M4.5.5/0,M10.5.4/24', label: 'Cairo (UTC+2/+3)' },
     { value: '<+04>-4', label: 'Dubai (UTC+4)' },
-    { value: 'IST-5:30', label: 'Índia (UTC+5:30)' },
-    { value: '<+07>-7', label: 'Bangcoc (UTC+7)' },
-    { value: 'CST-8', label: 'Xangai (UTC+8)' },
-    { value: '<+08>-8', label: 'Singapura (UTC+8)' },
-    { value: 'JST-9', label: 'Tóquio (UTC+9)' },
+    { value: 'IST-5:30', label: 'India (UTC+5:30)' },
+    { value: '<+07>-7', label: 'Bangkok (UTC+7)' },
+    { value: 'CST-8', label: 'Shanghai (UTC+8)' },
+    { value: '<+08>-8', label: 'Singapore (UTC+8)' },
+    { value: 'JST-9', label: 'Tokyo (UTC+9)' },
     { value: 'AEST-10AEDT,M10.1.0,M4.1.0/3', label: 'Sydney (UTC+10/+11)' },
     { value: 'NZST-12NZDT,M9.5.0,M4.1.0/3', label: 'Auckland (UTC+12/+13)' },
   ];
@@ -385,14 +385,14 @@
     el.faces.replaceChildren();
 
     if (!state.faces.length) {
-      el.facesMsg.textContent = state.facesLoaded ? 'Nenhuma clockface registrada.' : 'Carregando faces…';
+      el.facesMsg.textContent = state.facesLoaded ? 'No clockfaces registered.' : 'Loading faces…';
       return;
     }
     if (!visible.length) {
-      el.facesMsg.textContent = 'Nenhuma face corresponde à busca.';
+      el.facesMsg.textContent = 'No faces match your search.';
       return;
     }
-    el.facesMsg.textContent = query ? (visible.length + ' de ' + state.faces.length + ' faces') : '';
+    el.facesMsg.textContent = query ? (visible.length + ' of ' + state.faces.length + ' faces') : '';
 
     for (const name of visible) {
       const btn = document.createElement('button');
@@ -415,7 +415,7 @@
       renderFaces();
     } catch (err) {
       renderFaces();
-      el.facesMsg.textContent = 'Não foi possível carregar as faces: ' + err.message;
+      el.facesMsg.textContent = 'Could not load faces: ' + err.message;
       if (!state.facesLoaded) {
         setTimeout(() => { if (!state.facesLoaded) loadFaces(); }, 3000);
       }
@@ -434,11 +434,11 @@
       if (seq === state.faceSeq) {
         state.active = name;
         renderFaces();
-        toast((wasActive ? 'Recarregando face: ' : 'Face: ') + name);
+        toast((wasActive ? 'Reloading face: ' : 'Face: ') + name);
         setTimeout(refreshStatus, 250);
       }
     } catch (err) {
-      toast('Falha ao trocar face: ' + err.message, true);
+      toast('Failed to switch face: ' + err.message, true);
       loadFaces();
       refreshStatus();
     }
@@ -462,7 +462,7 @@
     }
     const custom = document.createElement('option');
     custom.value = TZ_CUSTOM;
-    custom.textContent = 'Personalizado (POSIX)…';
+    custom.textContent = 'Custom (POSIX)…';
     el.tzSelect.appendChild(custom);
     el.tzSelect.value = '';
   }
@@ -480,8 +480,8 @@
   }
 
   function updateStatusUi(s) {
-    el.headIp.textContent = s.ip ? s.ip : (s.wifi_connected ? 'IP —' : 'sem WiFi');
-    el.headTime.textContent = s.time_valid ? 'hora: OK' : 'hora: aguardando NTP';
+    el.headIp.textContent = s.ip ? s.ip : (s.wifi_connected ? 'IP —' : 'no WiFi');
+    el.headTime.textContent = s.time_valid ? 'time: OK' : 'time: waiting for NTP';
 
     if (s.face !== state.active && Date.now() >= state.faceSettleUntil) {
       state.active = s.face || '';
@@ -497,9 +497,9 @@
     }
 
     el.stFace.textContent = state.active || s.face || '—';
-    el.stNet.textContent = (s.wifi_connected ? 'conectado' : 'desconectado') + (s.ip ? ' · ' + s.ip : '');
-    el.stTime.textContent = s.time_valid ? 'sincronizada' : 'aguardando SNTP';
-    el.stNotif.textContent = s.notif_active ? 'ativa' : 'inativa';
+    el.stNet.textContent = (s.wifi_connected ? 'connected' : 'disconnected') + (s.ip ? ' · ' + s.ip : '');
+    el.stTime.textContent = s.time_valid ? 'synchronized' : 'waiting for SNTP';
+    el.stNotif.textContent = s.notif_active ? 'active' : 'inactive';
     el.stHeap.textContent = Math.round((Number(s.heap_free) || 0) / 1024) + ' KB';
     el.stLargest.textContent = Math.round((Number(s.heap_largest) || 0) / 1024) + ' KB';
     el.stUptime.textContent = formatSeconds(s.uptime_s);
@@ -519,7 +519,7 @@
         el.tzCustomRow.style.display = 'grid';
         el.tzCustom.value = activeTz;
       }
-      el.tzActive.textContent = activeTz || 'padrão do firmware';
+      el.tzActive.textContent = activeTz || 'firmware default';
     }
     el.localTime.textContent = s.time_valid ? s.local_time : '--:--:--';
     el.utcOffset.textContent = formatUtcOffset(s.utc_offset_seconds);
@@ -553,7 +553,7 @@
     try {
       await api('/api/brightness?value=' + value, { method: 'POST' });
     } catch (err) {
-      toast('Falha no brilho: ' + err.message, true);
+      toast('Brightness failed: ' + err.message, true);
       refreshStatus();
     } finally {
       state.brightnessEditing = false;
@@ -564,9 +564,9 @@
     const enabled = el.rotation.checked ? 1 : 0;
     try {
       await api('/api/rotation?enabled=' + enabled, { method: 'POST' });
-      toast(enabled ? 'Rotação ativada' : 'Rotação desativada');
+      toast(enabled ? 'Rotation enabled' : 'Rotation disabled');
     } catch (err) {
-      toast('Falha na rotação: ' + err.message, true);
+      toast('Rotation failed: ' + err.message, true);
       refreshStatus();
     }
   });
@@ -579,9 +579,9 @@
     el.interval.value = seconds;
     try {
       await api('/api/interval?seconds=' + seconds, { method: 'POST' });
-      toast('Intervalo: ' + seconds + 's');
+      toast('Interval: ' + seconds + 's');
     } catch (err) {
-      toast('Falha no intervalo: ' + err.message, true);
+      toast('Interval failed: ' + err.message, true);
       refreshStatus();
     }
   });
@@ -591,11 +591,11 @@
     state.use24hSettleUntil = Date.now() + 1200;
     try {
       await api('/api/timeformat?use24h=' + enabled, { method: 'POST' });
-      toast(enabled ? 'Formato 24 horas' : 'Formato 12 horas');
+      toast(enabled ? '24-hour format' : '12-hour format');
       setTimeout(refreshStatus, 250);
     } catch (err) {
       state.use24hSettleUntil = 0;
-      toast('Falha no formato de hora: ' + err.message, true);
+      toast('Time format failed: ' + err.message, true);
       refreshStatus();
     }
   });
@@ -614,12 +614,12 @@
       // Empty preset selects the firmware default timezone.
       const sent = value === '' ? '__default__' : value;
       await api('/api/timezone?posix=' + encodeURIComponent(sent), { method: 'POST' });
-      toast('Fuso horário atualizado');
+      toast('Timezone updated');
       state.tzEditing = false;
       setTimeout(refreshStatus, 250);
     } catch (err) {
       state.tzEditing = false;
-      toast('Falha no fuso horário: ' + err.message, true);
+      toast('Timezone failed: ' + err.message, true);
       refreshStatus();
     }
   });
@@ -628,15 +628,15 @@
 
   el.tzApply.addEventListener('click', async () => {
     const value = el.tzCustom.value.trim();
-    if (!value) { toast('Digite um fuso POSIX', true); el.tzCustom.focus(); return; }
+    if (!value) { toast('Enter a POSIX timezone', true); el.tzCustom.focus(); return; }
     el.tzApply.disabled = true;
     try {
       await api('/api/timezone?posix=' + encodeURIComponent(value), { method: 'POST' });
-      toast('Fuso horário atualizado');
+      toast('Timezone updated');
       state.tzEditing = false;
       setTimeout(refreshStatus, 250);
     } catch (err) {
-      toast('Fuso inválido: ' + err.message, true);
+      toast('Invalid timezone: ' + err.message, true);
     } finally {
       el.tzApply.disabled = false;
     }
@@ -644,17 +644,17 @@
 
   el.notifSend.addEventListener('click', async () => {
     const message = el.notifMsg.value.trim();
-    if (!message) { toast('Digite uma mensagem', true); el.notifMsg.focus(); return; }
+    if (!message) { toast('Enter a message', true); el.notifMsg.focus(); return; }
     let duration = Math.round(Number(el.notifDur.value) || 15);
     duration = Math.min(300, Math.max(1, duration));
     el.notifDur.value = duration;
     el.notifSend.disabled = true;
     try {
       await api('/api/notification?message=' + encodeURIComponent(message) + '&duration_s=' + duration, { method: 'POST' });
-      toast('Notificação enviada');
+      toast('Notification sent');
       refreshStatus();
     } catch (err) {
-      toast('Falha na notificação: ' + err.message, true);
+      toast('Notification failed: ' + err.message, true);
     } finally {
       el.notifSend.disabled = false;
     }
@@ -670,10 +670,10 @@
   el.notifClear.addEventListener('click', async () => {
     try {
       await api('/api/notification/clear', { method: 'POST' });
-      toast('Notificação limpa');
+      toast('Notification cleared');
       refreshStatus();
     } catch (err) {
-      toast('Falha ao limpar: ' + err.message, true);
+      toast('Failed to clear: ' + err.message, true);
     }
   });
 
@@ -701,7 +701,7 @@
       xhr.upload.onprogress = (ev) => {
         if (ev.lengthComputable) onProgress(Math.round((ev.loaded / ev.total) * 100));
       };
-      xhr.onerror = () => reject(new Error('falha de rede'));
+      xhr.onerror = () => reject(new Error('network error'));
       xhr.onload = () => {
         let data = {};
         try { data = xhr.responseText ? JSON.parse(xhr.responseText) : {}; } catch (_) { data = { error: xhr.responseText || ('HTTP ' + xhr.status) }; }
@@ -714,34 +714,34 @@
 
   el.scriptUpload.addEventListener('click', async () => {
     const file = el.scriptFile.files && el.scriptFile.files[0];
-    if (!file) { toast('Escolha um arquivo .be', true); return; }
+    if (!file) { toast('Choose a .be file', true); return; }
     const name = el.scriptName.value.trim();
-    if (!name) { toast('Informe um nome para o script', true); return; }
+    if (!name) { toast('Enter a script name', true); return; }
     el.scriptUpload.disabled = true;
     el.scriptMsg.className = 'msg';
-    el.scriptMsg.textContent = 'enviando 0%…';
+    el.scriptMsg.textContent = 'uploading 0%…';
     try {
       const data = await uploadScript(name, file, (pct) => {
-        el.scriptMsg.textContent = 'enviando ' + pct + '%…';
+        el.scriptMsg.textContent = 'uploading ' + pct + '%…';
       });
       el.scriptMsg.className = 'msg ok';
-      el.scriptMsg.textContent = 'Enviado: ' + data.name + ' (' + data.bytes + ' bytes). Reinicie para registrar nomes novos.';
-      toast('Script enviado');
+      el.scriptMsg.textContent = 'Uploaded: ' + data.name + ' (' + data.bytes + ' bytes). Reboot to register new names.';
+      toast('Script uploaded');
     } catch (err) {
       el.scriptMsg.className = 'msg err';
-      el.scriptMsg.textContent = 'Falha no envio: ' + err.message;
-      toast('Falha ao enviar script', true);
+      el.scriptMsg.textContent = 'Upload failed: ' + err.message;
+      toast('Failed to upload script', true);
     } finally {
       el.scriptUpload.disabled = false;
     }
   });
 
   el.restart.addEventListener('click', async () => {
-    if (!window.confirm('Reiniciar o dispositivo agora?')) return;
+    if (!window.confirm('Restart the device now?')) return;
     el.restart.disabled = true;
     try {
       await api('/api/restart', { method: 'POST' });
-      toast('Reiniciando…');
+      toast('Restarting…');
       setOnline(false);
       setTimeout(() => {
         el.restart.disabled = false;
@@ -750,7 +750,7 @@
       }, 6000);
     } catch (err) {
       el.restart.disabled = false;
-      toast('Falha ao reiniciar: ' + err.message, true);
+      toast('Restart failed: ' + err.message, true);
     }
   });
 

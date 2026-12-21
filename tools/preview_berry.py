@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render a Berry clockface script on the host and export an animated GIF.
 
-The real script (e.g. scripts/matrix.be) runs unmodified inside the project's
+The real script (e.g. scripts/station.be) runs unmodified inside the project's
 pinned Berry interpreter, compiled as a host CLI.  A Berry-side mock implements
 the `cw_*` drawing/time API against a 64x64 RGB565 framebuffer, the driver
 advances a fake clock like the ESP32 display loop (~32 ms frames), and Pillow
@@ -26,7 +26,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SCRIPT = ROOT / "scripts" / "matrix.be"
+DEFAULT_SCRIPT = ROOT / "scripts" / "station.be"
 GLCDFONT = ROOT / "components" / "clockwise" / "gfx" / "glcdfont.c"
 WIDTH = 64
 HEIGHT = 64
@@ -930,7 +930,7 @@ def write_gif(
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("script", nargs="?", default=str(DEFAULT_SCRIPT), help="Berry script to preview (default: scripts/matrix.be)")
+    p.add_argument("script", nargs="?", default=str(DEFAULT_SCRIPT), help="Berry script to preview (default: scripts/station.be)")
     p.add_argument("--out", help="output GIF path (default: docs/<script>-preview.gif)")
     p.add_argument("--seconds", type=float, default=6.0, help="recorded duration in seconds (default: 6)")
     p.add_argument("--warmup-ms", type=int, default=1000, help="simulated warmup before recording (default: 1000)")

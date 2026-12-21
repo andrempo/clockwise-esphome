@@ -86,7 +86,7 @@ class ClockwiseComponent : public Component {
   ClockfaceManager _manager;
   CWDateTime* _cwDateTime{nullptr};
   ESPHomeGFXWrapper* _gfxWrapper{nullptr};
-  esphome::display::Display* _matrixDisplay{nullptr};
+  esphome::display::Display* _display{nullptr};
   esphome::time::RealTimeClock* _rtc{nullptr};
   std::string _notifText;
   uint32_t _notifStartMs{0};
@@ -158,7 +158,7 @@ class ClockwiseComponent : public Component {
   void loop() override;
   void draw();
   void dump_config() override;
-  void set_matrix_display(esphome::display::Display* display) { _matrixDisplay = display; }
+  void set_display(esphome::display::Display* display) { _display = display; }
   void set_time(esphome::time::RealTimeClock* rtc_) { _rtc = rtc_; }
   void set_initial_brightness(uint8_t value) { _initialBrightness = value; }
   void set_web_panel_port(uint16_t port) { _webPanelPort = port; }

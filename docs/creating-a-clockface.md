@@ -5,14 +5,14 @@ and seeded into the `scripts` littlefs partition. They are editable and
 uploadable without recompiling the firmware, previewable on the host, and
 discovered automatically at boot.
 
-Compiled C++ clockfaces (`cw-cf-*` repos registered in `clockwise.yaml`) are
-legacy: only the existing faces are still built that way. Migrate them to Berry
-when touching them, and do not start new faces in C++.
+All clockfaces in this repository are Berry scripts; no C++ faces are
+registered in `clockwise.yaml`. The component retains legacy C++ clockface
+support for compatibility only—do not start new faces in C++.
 
 - **Path A — create a new clockface** as a Berry script (`scripts/<name>.be`).
-- **Path B — migrate a legacy C++ clockface** to a Berry script.
-- **Appendix — legacy C++ reference** only for maintaining faces still compiled
-  from `clockwise.yaml`.
+- **Path B — migrate a legacy C++ clockface** to a Berry script (mapping guide
+  for porting old C++ faces).
+- **Appendix — historical legacy C++ reference**.
 
 ## Path A — create a new clockface as a Berry script
 
@@ -68,9 +68,10 @@ Rules to know:
 | `cw_digits(style, x, y, value, count, color [, alt])` | Draw `count` zero-padded decimal digits of `value` in a shared clock-digit style (see below) |
 | `cw_draw_rle(x, y, runs [, color])` | Draw rectangle-run sprites (4-int runs with `color`, 5-int runs with per-run colour) |
 | `cw_width()`, `cw_height()` | Display size (64x64) |
-| `cw_safe_height()` | Height above the notification overlay (keep critical info below it) |
+| `cw_safe_height()` | Height above the bottom notification overlay (keep critical info at `y < cw_safe_height()`; 54 on 64x64) |
 | `cw_millis()` | Milliseconds since boot |
 | `cw_hour()`, `cw_hour24()`, `cw_minute()`, `cw_second()` | Current time (`cw_hour()` is the 12h/24h display hour; `cw_hour24()` for math) |
+| `cw_is_24h()`, `cw_is_pm()` | Current format flag / whether the hour is PM |
 | `cw_clock_text([sep] [, with_seconds])` | Current display time, honouring 24h/12h |
 | `cw_ampm()` | `"AM"`/`"PM"` in 12h mode, empty in 24h mode |
 | `cw_day()`, `cw_month()`, `cw_weekday()` | Current date (`cw_weekday()` 0 = Sunday) |
@@ -137,7 +138,7 @@ between calls, so specify color/size on each call.
 `cw_*` API and writes an animated GIF:
 
 ```bash
-cd ~/git/clockwise_project/clockwise-esphome
+# run from the repository root
 uv run --with pillow python tools/preview_berry.py scripts/my_face.be --out /tmp/my_face.gif
 # useful options: --time 23:30 --seconds 6 --warmup-ms 1000 --scale 4
 ```
@@ -150,7 +151,7 @@ clock.
 ### 5. Register and deploy the script
 
 Scripts do **not** need a `clockwise.yaml` entry and there is no `symlink://`
-source: put the file in `clockwise-esphome/scripts/`. On boot the component
+source: put the file in `scripts/`. On boot the component
 builds a table of `scripts/*.be`, seeds any missing file into littlefs
 (write-if-missing), discovers every `*.be` in littlefs, and registers it under
 the derived display name. The "Active Clockface" select entity and rotation
@@ -172,7 +173,7 @@ Option 2 — runtime upload:
    ```bash
    uv run python tools/upload_berry.py scripts/my_face.be
    # override the device or face name if needed:
-   uv run python tools/upload_berry.py scripts/my_face.be --host matrix-display.local --face "My face"
+   uv run python tools/upload_berry.py scripts/my_face.be --host clockwise.local --face "My face"
    ```
 
    The tool writes the script to littlefs and reactivates the matching face.
@@ -208,8 +209,8 @@ scripts are compiled by Berry on the device when the face is activated; use
 
 ## Path B — migrate a legacy C++ clockface to Berry
 
-Use Path A to write the script in `scripts/<name>.be`; keep this mapping handy
-while translating the old C++ face.
+Legacy C++ faces are no longer kept as separate repositories. This mapping is
+kept for porting an old C++ face into `scripts/<name>.be` using Path A.
 
 | C++ / Adafruit_GFX | Berry script |
 |---|---|
@@ -244,14 +245,15 @@ Migration notes:
 - Convert `PROGMEM` bitmaps/sprites into rectangle runs (as in
   `scripts/plumber.be`) or procedural drawing. Custom `GFXfont` fonts become
   `cw_text` or hand-drawn bitmaps; event handling has no script equivalent.
-- Once the script face is live and verified, remove the old C++ entry from
-  `clockwise.yaml` if the legacy repo is no longer needed.
+- Once the script face is live and verified, no `clockwise.yaml` entry is
+  needed; the repository does not ship legacy C++ face sources.
 
-## Appendix — legacy C++ clockfaces (maintenance reference)
+## Appendix — legacy C++ reference (historical)
 
-Only maintain existing compiled faces this way; new faces must be scripts.
+The component retains legacy C++ wrapper support for compatibility, but this
+repository ships no C++ clockfaces and new faces must be Berry scripts.
 
-A C++ clockface directory must expose `class Clockface : public IClockface`:
+A legacy C++ clockface implements `class Clockface : public IClockface`:
 
 ```cpp
 // Clockface.h
@@ -272,20 +274,18 @@ class Clockface : public IClockface {
 };
 ```
 
-Legacy faces are registered in `clockwise.yaml` under `clockwise.clockfaces`:
+If a legacy C++ face were configured, it would be registered in `clockwise.yaml`
+under `clockwise.clockfaces` with a relative `source` (never an absolute local
+path). This repository currently has no such entries:
 
 ```yaml
 clockwise:
-  clockfaces:
-    - name: "House"
-      source: "symlink://../cw-cf-house"
-      needs_double_buffer: true
+  clockfaces: []
 ```
 
-`source` is resolved relative to `clockwise.yaml`; never commit absolute paths.
 If the face only draws deltas over a persistent background and relies on the
-double buffer, set `needs_double_buffer: true` and implement `beginFrame()` to
-repaint the static background before `update()`.
+double buffer, `needs_double_buffer: true` requires implementing `beginFrame()`
+to repaint the static background before `update()`.
 
 C++ faces can use `Locator::getDisplay()`, sprites, `cw-gfx-engine`,
 `cw-commons`, the event bus, custom fonts, and `beginFrame()`/double-buffer

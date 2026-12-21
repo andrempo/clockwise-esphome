@@ -303,6 +303,17 @@
       tags: ["Retro", "RPG"],
     },
     {
+      id: "sonic",
+      name: "Sonic",
+      category: "arcade",
+      categoryLabel: "Arcade",
+      accent: "#3b82f6",
+      gif: "sonic-preview.gif",
+      script: "sonic.be",
+      desc: "A Green Hill-style runner scene with checkered hills, a waterfall, palm trees and golden rings, while a blue hedgehog collects rings beside a compact HH:MM HUD.",
+      tags: ["Arcade", "Platformer"],
+    },
+    {
       id: "riverhop",
       name: "Riverhop",
       category: "arcade",

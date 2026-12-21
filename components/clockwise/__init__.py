@@ -65,7 +65,7 @@ def _ensure_writer_patched():
     patched_copy_src_tree._clockwise_patched = True  # type: ignore[attr-defined]
     writer.copy_src_tree = patched_copy_src_tree  # type: ignore[assignment]
 
-MATRIX_DISPLAY_CONFIG = 'matrix_display'
+DISPLAY_CONFIG = 'display'
 TIME_CONFIG = 'time'
 
 # Clockfaces configuration
@@ -103,7 +103,7 @@ def _consume_web_panel_sockets(config):
 CONFIG_SCHEMA = cv.All(
     cv.Schema({
         cv.GenerateID(): cv.declare_id(ClockwiseComponent),
-        cv.Required(MATRIX_DISPLAY_CONFIG): cv.use_id(display.Display),
+        cv.Required(DISPLAY_CONFIG): cv.use_id(display.Display),
         cv.Required(TIME_CONFIG): cv.use_id(time.RealTimeClock),
         cv.Optional(CONFIG_CLOCKFACES, default=[]): cv.ensure_list(CLOCKFACE_SCHEMA),
         cv.Optional(CONF_INITIAL_BRIGHTNESS, default=32): cv.int_range(min=0, max=255),
@@ -244,8 +244,8 @@ async def to_code(config):
         include_builtin_idf_component("esp_http_server")
 
     var = cg.new_Pvariable(config[CONF_ID])
-    disp = await cg.get_variable(config[MATRIX_DISPLAY_CONFIG])
-    cg.add(var.set_matrix_display(disp))
+    disp = await cg.get_variable(config[DISPLAY_CONFIG])
+    cg.add(var.set_display(disp))
     time_rtc = await cg.get_variable(config[TIME_CONFIG])
     cg.add(var.set_time(time_rtc))
     cg.add(var.set_initial_brightness(config[CONF_INITIAL_BRIGHTNESS]))

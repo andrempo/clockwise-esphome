@@ -1,4 +1,4 @@
-# Procedural landscape House clockface (port of the legacy C++ cw-cf-house).
+# Procedural landscape House clockface (Berry port of the original C++ face).
 #
 # A small house sits on a lakeside hill under a gradient sky that blends
 # through night / sunrise / day / sunset palettes. Includes animated clouds,

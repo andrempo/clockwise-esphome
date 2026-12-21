@@ -1,6 +1,6 @@
 # Muncher clockface in Berry.
 #
-# Port of the legacy cw-cf-0x05 C++ face: a 12x12 tile maze (5x5 px tiles)
+# Berry port of the original Pacman C++ face: a 12x12 tile maze (5x5 px tiles)
 # with a central black clock box, two ghosts (Blinky red, Pinky cyan), pellets
 # and power pellets. Muncher is driven by BFS pathfinding: it clears normal
 # pellets first, hunts ghosts while invincible, flees nearby ghosts, and goes

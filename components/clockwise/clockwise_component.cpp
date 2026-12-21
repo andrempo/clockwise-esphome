@@ -45,7 +45,7 @@ struct SavedTimezone {
   char posix[64];
 };
 
-// "matrix.be" -> "Matrix", "my_house.be" -> "My house"
+// "station.be" -> "Station", "my_house.be" -> "My house"
 static std::string scriptFaceName(const std::string &filename) {
   std::string base = filename;
   if (base.size() > 3 && base.compare(base.size() - 3, 3, ".be") == 0)
@@ -68,9 +68,9 @@ void ClockwiseComponent::setup() {
   _defaultTimezone_ = esphome::time::get_global_tz();
 
   _gfxWrapper = new ESPHomeGFXWrapper(
-    _matrixDisplay,
-    _matrixDisplay->get_width(),
-    _matrixDisplay->get_height()
+    _display,
+    _display->get_width(),
+    _display->get_height()
   );
   _gfxWrapper->setTextWrap(false);
 
@@ -177,9 +177,9 @@ void ClockwiseComponent::saveRotation_() {
 }
 
 void ClockwiseComponent::applyBrightness_() {
-  if (!_matrixDisplay)
+  if (!_display)
     return;
-  auto *hub = static_cast<esphome::hub75::HUB75Display *>(_matrixDisplay);
+  auto *hub = static_cast<esphome::hub75::HUB75Display *>(_display);
   hub->set_brightness(_brightness_.load());
 }
 

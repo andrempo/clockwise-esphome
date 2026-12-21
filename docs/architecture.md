@@ -1,12 +1,10 @@
 # Architecture
 
 Clockwise runs on an ESP32 driving a 64x64 HUB75 LED matrix through ESPHome.
-The firmware supports two kinds of clockfaces behind the same runtime contract:
-
-- **Berry script clockfaces** (the default for all new faces) stored as `*.be`
-  files on a dedicated littlefs partition and loaded at boot.
-- **Legacy C++ clockfaces** compiled into the firmware from separate repos and
-  registered through `clockwise.yaml` (kept for existing faces only).
+Clockfaces are **Berry scripts** stored as `*.be` files on a dedicated littlefs
+partition and loaded at boot. The component still contains legacy C++ clockface
+wrapper support for backwards compatibility, but no C++ faces are registered in
+`clockwise.yaml` and this repository ships only Berry faces.
 
 This document records the main architectural choices and their consequences.
 
@@ -23,8 +21,8 @@ clockwise.yaml
         │     ├── ESPHomeGFXWrapper (Adafruit_GFX -> ESPHome Display)
         │     ├── SDL-free notification overlay (bottom 10 px)
         │     └── ClockfaceManager
-        │           ├── C++ faces (generated wrapper per yaml entry)
         │           └── ScriptClockface per littlefs "*.be" file
+        │               (legacy C++ wrapper support remains in the component)
         ├── ClockwiseWebServer (thin JSON/query handlers -> component queue)
         └── ScriptStorage (littlefs over the "scripts" partition)
 ```
@@ -35,24 +33,24 @@ At each display tick (`update_interval: 32ms`) ESPHome calls
 1. `ClockfaceManager::update()` applies rotation if enabled and switches the
    active face when required.
 2. If the active face changed, its `setup()` runs once.
-3. `beginFrame()` runs (double-buffer reseed hook for C++ faces; no-op for
-   script faces), then `update()` draws the frame.
+3. `beginFrame()` runs (double-buffer reseed hook for legacy C++ faces; no-op
+   for script faces), then `update()` draws the frame.
 4. Notification overlay is rendered on top of the frame when active.
 
 ## Structural decisions
 
-### 1. Berry script faces are the default; C++ faces are legacy
+### 1. Clockfaces are Berry scripts
 
-**New clockfaces are written as Berry scripts** under `scripts/<name>.be`:
-they are editable without recompiling the firmware, uploadable at runtime,
-stored as plain text on littlefs, and seeded automatically into the build. The
-C++ clockface interface is kept for compatibility with the existing compiled
-faces (House) and for maintaining them, not for new faces. Faces that
-would need heavy native work should first be evaluated as scripts using block
-primitives, precomputed tables, and rectangle-run sprites (as in
+**All clockfaces are Berry scripts** under `scripts/<name>.be`: they are
+editable without recompiling the firmware, uploadable at runtime, stored as
+plain text on littlefs, and seeded automatically into the build. The legacy
+C++ clockface interface remains in the component for compatibility, but no C++
+faces are configured in this repository and new faces must be Berry scripts.
+Faces that would need heavy native work should first be evaluated as scripts
+using block primitives, precomputed tables, and rectangle-run sprites (as in
 `scripts/plumber.be`).
 
-Both are `IClockface` implementations registered in the same
+All faces are `IClockface` implementations registered in the same
 `ClockfaceManager`, so selection by name, rotation, and the display loop are
 unified.
 
@@ -74,14 +72,15 @@ the app slots.
 
 At `ClockwiseComponent::setup()`:
 
-1. C++ faces are registered from the generated `clockface_registry`.
+1. Legacy C++ faces (if any are configured in `clockwise.yaml`) are registered
+   from the generated `clockface_registry`; none are configured here.
 2. `ScriptStorage::init()` mounts littlefs (formatting if needed).
 3. Embedded built-in scripts from the repo's `scripts/*.be` and the web UI
    from `web/index.html` are seeded with write-if-missing semantics (existing
    files are never overwritten; the UI lives at `/web/index.html`).
 4. Every `*.be` file in littlefs root is listed, sorted, and registered as a
    `ScriptClockface`.
-5. The display name is derived from the filename: `matrix.be` -> `Matrix`,
+5. The display name is derived from the filename: `station.be` -> `Station`,
    `my_house.be` -> `My house`.
 6. `ClockfaceManager` is initialized with the time provider.
 
@@ -203,15 +202,15 @@ the endpoint contract and v1 scope.
 - `upload_clockface_script(name, content)` — validates `[A-Za-z0-9_-]+` name
   (with optional `.be`), writes/overwrites `<name>.be` in littlefs.
 - `list_clockface_scripts` — logs `*.be` files currently in littlefs.
-- `set_clockface(name)` — switches the active face by name (works for C++ and
-  script faces).
+- `set_clockface(name)` — switches the active face by name (works for Berry
+  script faces and any legacy C++ faces).
 - `show_notification` / `clear_notification` — bottom-bar overlay.
 
 The `select` entity "Active Clockface" (`select: platform: clockwise`) also
 switches by name. Its option list is built at boot from the registered faces
-(compiled C++ faces plus every `*.be` script in littlefs), so a script uploaded
-at runtime appears in Home Assistant after a device restart — no firmware
-reflash needed. Rotation also discovers and includes script faces
+(every `*.be` script in littlefs, plus any legacy C++ faces if configured), so
+a script uploaded at runtime appears in Home Assistant after a device restart —
+no firmware reflash needed. Rotation also discovers and includes script faces
 automatically at boot.
 
 The local HTTP panel exposes the same operations on `http://<device>/` (see
@@ -226,7 +225,7 @@ in NVS; timezone overrides are parsed from POSIX TZ on-device into ESPHome's
 - Script faces have no general-purpose sprite blitter, arbitrary custom fonts,
   or event bus; use the shared `cw_digits` styles for clock numerals, encode
   sprites as rectangle runs (see `scripts/plumber.be`) and draw with the
-  provided `cw_*` primitives instead of falling back to a new C++ face.
+  provided `cw_*` primitives instead of adding a new C++ face.
 - Berry execution is interpreted and slower than C++; performance-sensitive
   scripts should use block primitives rather than per-pixel loops.
 - Updating a built-in script in `scripts/*.be` does not overwrite an existing

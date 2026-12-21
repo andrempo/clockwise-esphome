@@ -24,13 +24,13 @@ def face_name_from_path(path: Path) -> str:
 
 
 def parse_args() -> argparse.Namespace:
-    default_host = os.environ.get("CLOCKWISE_HOST", "matrix-display.local")
+    default_host = os.environ.get("CLOCKWISE_HOST", "clockwise.local")
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("script", help="path to the local .be script (e.g. scripts/matrix.be)")
+    p.add_argument("script", help="path to the local .be script (e.g. scripts/station.be)")
     p.add_argument("--host", default=default_host, help=f"device host/IP (default: {default_host}, or CLOCKWISE_HOST)")
     p.add_argument("--port", type=int, default=6053, help="ESPHome API port (default: 6053)")
     p.add_argument("--name", help="script name on device (default: filename without .be)")
-    p.add_argument("--face", help="clockface name to reactivate (default: derived from filename, e.g. Matrix)")
+    p.add_argument("--face", help="clockface name to reactivate (default: derived from filename, e.g. Station)")
     p.add_argument("--no-reactivate", action="store_true", help="only write the file; do not switch/restart the face")
     p.add_argument("--timeout", type=float, default=10.0, help="connection timeout in seconds (default: 10)")
     return p.parse_args()

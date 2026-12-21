@@ -15,8 +15,8 @@ upload/list), so HA and the local panel are peer front ends.
   The server starts early in `ClockwiseComponent::loop()` (before any Berry VM
   is active) and allocates its sockets for the current configuration
   (`CONFIG_LWIP_MAX_SOCKETS` is sized to 12 with the default YAML).
-- **UI**: `web/index.html` is a single self-contained mobile-first HTML/CSS/JS
-  file (no CDN, no framework). At build time it is embedded as a seed string
+- **UI**: `web/index.html` is a single self-contained mobile-first English
+  HTML/CSS/JS file (no CDN, no framework). At build time it is embedded as a seed string
   in `builtin_web.cpp`; on boot it is written to littlefs at
   `/web/index.html` with true write-if-missing semantics, like the built-in
   Berry scripts (existing non-empty files are kept). The HTTP handler reads the
@@ -80,13 +80,13 @@ an existing `/web/index.html` or an existing `*.be` file on littlefs. Push an
 updated page without reflashing with:
 
 ```bash
-curl -X POST --data-binary @web/index.html http://matrix-display.local/api/ui
+curl -X POST --data-binary @web/index.html http://clockwise.local/api/ui
 ```
 
 The panel has no authentication and is intended for a trusted home LAN.
 
 ## Out of scope for v1
 
-WiFi provisioning/captive portal from the panel, automatic LDR brightness,
-boot status screens, and the missing legacy faces are independent follow-ups
-and do not change this server contract.
+WiFi provisioning/captive portal from the panel, automatic LDR brightness, and
+boot status screens are independent follow-ups and do not change this server
+contract.

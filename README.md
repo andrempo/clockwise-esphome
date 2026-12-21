@@ -1,35 +1,223 @@
 # clockwise-esphome
 
-ESPHome firmware for [Clockwise](https://github.com/jnthas/clockwise), an
-ESP32 HUB75 64x64 LED matrix wall clock.
+ESPHome firmware for **Clockwise**, a Wi-Fi 64×64 HUB75 LED matrix wall clock.
+The firmware ships with 33 animated clockfaces written in
+[Berry](https://github.com/berry-lang/berry), a standalone local web control
+panel, and ESPHome/Home Assistant APIs.
+
+**Live gallery and browser preview:**
+[andrempo.github.io/clockwise-esphome](https://andrempo.github.io/clockwise-esphome/)
+— open any clockface to run its unmodified Berry script in a WebAssembly build
+of the same Berry VM used on the device.
+
+## Features
+
+- **64×64 HUB75 display** driven by ESPHome on an ESP32.
+- **Berry clockfaces** stored as `*.be` scripts on a dedicated littlefs
+  partition; editable and uploadable without rebuilding the firmware.
+- **Standalone web panel** at `http://clockwise.local/` for switching faces,
+  brightness, rotation, time format, timezone, notifications, script upload and
+  restart — no Home Assistant required.
+- **Home Assistant integration** via the ESPHome API, with matching entities and
+  services.
+- **Host preview tools**: render scripts to GIFs with `tools/preview_berry.py`
+  or run them live in the browser gallery.
+- **OTA updates** after the initial USB flash.
+
+## Hardware
+
+The default configuration targets:
+
+- an ESP32 board matching ESPHome's `esp32-trinity` HUB75 preset;
+- a 64×64 HUB75 RGB LED matrix panel (E pin on `GPIO18`);
+- 4 MB flash;
+- an optional LDR light sensor on `GPIO35` (exposed as the `Luminosity`
+  sensor; automatic dimming is not enabled by default).
+
+If your board or panel uses different pins, adjust the `display:` section of
+`clockwise.yaml`.
 
 ## Documentation
 
 - [`docs/architecture.md`](docs/architecture.md) — runtime architecture and
   design decisions (script VM, littlefs partition, PlatformIO deps, API).
-- [`docs/web-panel.md`](docs/web-panel.md) — standalone local HTTP control panel
-  (endpoints, littlefs-backed UI, persistence, memory footprint).
+- [`docs/creating-a-clockface.md`](docs/creating-a-clockface.md) — how to
+  create a clockface as a Berry script, the complete `cw_*` API reference, and
+  legacy C++→Berry migration notes.
+- [`docs/web-panel.md`](docs/web-panel.md) — standalone local HTTP control
+  panel (endpoints, littlefs-backed UI, persistence, memory footprint).
 - [`docs/live-preview.md`](docs/live-preview.md) — live Berry-in-the-browser
   preview on the GitHub Pages gallery (WASM runtime, files, when to rebuild).
-- [`docs/migrating-a-clockface.md`](docs/migrating-a-clockface.md) — how to
-  create a new clockface as a Berry script (and migrate legacy C++ faces).
 
-## Setup
+## Quick start
+
+Requirements: Git, Python 3.12+, and
+[`uv`](https://docs.astral.sh/uv/). `uv` installs ESPHome from
+`pyproject.toml`; the first firmware compile also fetches the pinned Berry and
+littlefs dependencies via PlatformIO.
 
 ```bash
+git clone https://github.com/andrempo/clockwise-esphome.git
+cd clockwise-esphome
 cp secrets.example.yaml secrets.yaml
-# edit secrets.yaml with your own values (never commit it)
+# edit secrets.yaml with your WiFi credentials (never commit it)
+uv sync
+uv run esphome compile clockwise.yaml
 ```
 
-## Build
-
-Run from this directory:
+The partition table in `partitions.csv` differs from the stock ESPHome layout,
+so the **first install must go over USB**:
 
 ```bash
-uv run esphome compile clockwise.yaml
+uv run esphome run clockwise.yaml
+# or select a specific serial port:
+uv run esphome run clockwise.yaml --device /dev/ttyUSB0
+```
+
+After the first USB flash, updates can go over the air:
+
+```bash
 uv run esphome upload clockwise.yaml
 uv run esphome logs clockwise.yaml
 ```
+
+The device advertises itself as `clockwise.local` (or use its IP address). If
+mDNS is not available on your network, set `CLOCKWISE_HOST` or pass `--host`
+to the upload tool described below.
+
+> **Security note:** out of the box the local web panel and ESPHome API have
+> no authentication/encryption, and OTA has no password. Use the device on a
+> trusted LAN or add ESPHome `api.encryption`, `ota.password` and Wi-Fi AP
+> credentials to `clockwise.yaml` and `secrets.yaml`.
+
+## Local web control panel
+
+By default the firmware serves a mobile-first English control panel at
+`http://clockwise.local/` (or the device IP) from its own minimal HTTP server —
+no Home Assistant required. The page source is [`web/index.html`](web/index.html);
+it is seeded into littlefs at `/web/index.html` on boot when missing and served
+in chunks, so UI edits do not need a firmware rebuild once uploaded to littlefs.
+
+The panel is centered on switching clockfaces by tapping a large name list,
+with brightness, rotation, date/time settings (24h/12h format and timezone
+presets or custom POSIX TZ), notifications, `.be` script upload (streaming with
+progress), live status (active face, time sync, heap, IP), and restart in
+secondary cards. See [`docs/web-panel.md`](docs/web-panel.md) for endpoints and
+design notes. The ESPHome API remains enabled by default and mirrors the same
+state; NVS persists active face, brightness, rotation, interval, time format,
+and timezone override.
+
+## Clockfaces (Berry)
+
+Clockfaces are written in [Berry](https://github.com/berry-lang/berry) and
+stored on the `scripts` littlefs partition as `<name>.be` files (see
+[`docs/creating-a-clockface.md`](docs/creating-a-clockface.md)). All faces in
+this repository are Berry scripts; no C++ faces are registered in
+`clockwise.yaml`, although the component retains legacy C++ wrapper support for
+backwards compatibility.
+
+On boot every `*.be` file found in the filesystem root is registered as a
+clockface. The face name is derived from the filename: `station.be` → `Station`,
+`my_house.be` → `My house`. Built-in scripts from `scripts/` in this repo are
+seeded into littlefs on first boot if missing (existing files are never
+overwritten).
+
+### Script contract
+
+```berry
+# optional, called once when the face is activated
+def setup()
+end
+
+# required, called every frame (~30 fps); must redraw the frame
+def update()
+end
+```
+
+Scripts draw through flat `cw_*` globals: drawing primitives
+(`cw_clear`, `cw_fill_rect`, `cw_text`, `cw_digits`, `cw_draw_rle`, ...),
+RGB565/HSV colour helpers (`cw_rgb`, `cw_lerp_color`, `cw_scale_color`,
+`cw_hsv`), and time/date getters (`cw_hour`, `cw_hour24`, `cw_minute`,
+`cw_clock_text`, ...). See the complete
+[`cw_*` API reference](docs/creating-a-clockface.md#2-native-api-cw_-globals).
+
+Complete examples include `scripts/station.be` (sky gradient, time-of-day
+logic, animated train), `scripts/glyphrain.be` (glyph columns),
+`scripts/house.be` (procedural landscape), `scripts/plumber.be` (rectangle-run
+sprites), `scripts/beagle.be` and `scripts/christmas.be`.
+
+Performance note: the script runs in an interpreter on the ESP32, so draw with
+block primitives (`cw_fill_rect`, `cw_line`, `cw_text`, `cw_digits`) instead of
+per-pixel loops in Berry.
+
+## Local preview and browser gallery
+
+`tools/preview_berry.py` renders a Berry script on the host without flashing
+the board. It builds the pinned Berry interpreter as a native CLI, runs the
+unmodified script against a mock of the `cw_*` API backed by a 64×64 RGB565
+framebuffer, advances a simulated `cw_millis()` clock at the firmware's 32 ms
+frame interval, and converts sampled frames into an animated GIF with Pillow.
+Text uses the real 5×7 bitmaps parsed from
+`components/clockwise/gfx/glcdfont.c`.
+
+The first run needs the Berry sources fetched by a normal firmware compile (the
+compiled host CLI is cached in `.esphome/berry-cli/`) and `Pillow`:
+
+```bash
+uv run esphome compile clockwise.yaml   # fetches Berry sources into .esphome/
+uv run --with pillow python tools/preview_berry.py scripts/glyphrain.be --out /tmp/glyphrain.gif
+# default output is docs/<script>-preview.gif
+uv run --with pillow python tools/preview_berry.py scripts/house.be --out docs/house-preview.gif
+```
+
+Useful options: `--seconds 6`, `--warmup-ms 1000`, `--step-ms 32`,
+`--sample-every 2`, `--scale 4`, `--time 12:34`, `--12h` (preview 12-hour
+display mode), and `--berry PATH` to use an existing host Berry CLI instead of
+building/caching one.
+
+The GitHub Pages gallery (`docs/`) runs the unmodified Berry scripts in the
+browser: clicking a clockface fetches `scripts/<name>.be` from this repo's
+`main` branch on raw GitHub and executes it in a WebAssembly build of the same
+Berry VM, rendering the 64×64 RGB565 framebuffer to a canvas with the current
+local time. If the VM or fetch fails, the gallery falls back to the animated
+GIF. See [`docs/live-preview.md`](docs/live-preview.md) for the architecture
+and the checklist of when to update each file.
+
+Rebuild the browser runtime after changing `tools/berry_wasm/host.c` or a
+`cw_*` API/primitive/font (uses local `emcc`, or re-runs in the
+`emscripten/emsdk` Docker image):
+
+```bash
+bash tools/build_berry_wasm.sh   # -> docs/berry-runtime.js
+```
+
+## Uploading / switching scripts at runtime
+
+Home Assistant actions (ESPHome API services):
+
+- `upload_clockface_script(name, content)` — writes `<name>.be` to littlefs
+  (returns status in the device log). Reboot to pick up new scripts.
+- `list_clockface_scripts` — logs the scripts present in littlefs.
+- `set_clockface(name)` — switches the active clockface by name at runtime.
+- `show_notification(message, duration_s)` / `clear_notification` — bottom-bar
+  overlay.
+
+The `select` entity "Active Clockface" also switches by name, and the local web
+panel calls the same component methods. Script faces are included in the
+clockface rotation automatically.
+
+To upload a local script from the command line (writes it to littlefs and
+reactivates the matching face so the change takes effect immediately):
+
+```bash
+uv run python tools/upload_berry.py scripts/glyphrain.be
+# override the device or face name if needed:
+uv run python tools/upload_berry.py scripts/glyphrain.be --host clockwise.local --face Glyphrain
+```
+
+The device defaults to `clockwise.local` (or `CLOCKWISE_HOST`). The script
+name/face are derived from the filename (`my_face.be` → `My face`); a brand-new
+script filename still needs a reboot before it is registered at boot.
 
 ## Dependencies
 
@@ -59,171 +247,38 @@ port glue minimal in `components/clockwise/`.
 Changing the partition table requires a one-time USB flash (OTA updates only
 replace the app slot).
 
-## Local web control panel (standalone)
+## Project layout
 
-By default the firmware serves a mobile-first control panel at
-`http://matrix-display.local/` (or the device IP) from its own minimal HTTP
-server — no Home Assistant required. The page source is
-[`web/index.html`](web/index.html); it is seeded into littlefs at
-`/web/index.html` on boot when missing and served in chunks, so UI edits do not
-need a firmware rebuild once uploaded to littlefs.
-
-The panel is centered on switching clockfaces by tapping a large name list,
-with brightness, rotation, date/time settings (24h/12h format and timezone
-presets or custom POSIX TZ), notifications, `.be` script upload (streaming with
-progress), live status (active face, time sync, heap, IP), and restart in
-secondary cards. See [`docs/web-panel.md`](docs/web-panel.md) for endpoints and
-design notes. The ESPHome API remains enabled by default and mirrors the same
-state; NVS persists active face, brightness, rotation, interval, time format,
-and timezone override.
-
-## Script clockfaces (Berry)
-
-**New clockfaces are written in [Berry](https://github.com/berry-lang/berry)** and
-stored on the `scripts` littlefs partition as `<name>.be` files (see
-`docs/migrating-a-clockface.md`). Compiled C++ faces remain only for the legacy
-faces still registered in `clockwise.yaml`. On boot every
-`*.be` file found in the filesystem root is registered as a clockface (face
-name is derived from the filename: `matrix.be` → `Matrix`, `my_house.be` →
-`My house`). Built-in scripts from `scripts/` in this repo are seeded into
-littlefs on first boot if missing (existing files are never overwritten).
-
-### Script contract
-
-```berry
-# optional, called once when the face is activated
-def setup()
-end
-
-# required, called every frame (~30 fps); must redraw the frame
-def update()
-end
-```
-
-A complete example is `scripts/glyphrain.be`. `scripts/plumber.be` embeds its
-sprites as rectangle runs so the script only uses the built-in
-`cw_fill_rect`/`cw_text` primitives. `scripts/house.be` is
-the Berry port of the legacy `cw-cf-house` procedural landscape (time-of-day
-sky palette, sun/moon arc, clouds, mountains, lake, house, and ambient
-life such as birds, duck, shooting stars and rain).
-
-### Native API (`cw_*` global functions)
-
-| Function | Description |
+| Path | What |
 |---|---|
-| `cw_clear(color)` | Fill whole screen (RGB565) |
-| `cw_pixel(x, y, color)` | Draw a pixel |
-| `cw_fill_rect(x, y, w, h, color)` | Filled rectangle |
-| `cw_frame_rect(x, y, w, h, color)` | Rectangle outline |
-| `cw_line(x0, y0, x1, y1, color)` | Line |
-| `cw_circle(x, y, r, color)` | Circle outline |
-| `cw_fill_circle(x, y, r, color)` | Filled circle |
-| `cw_text(x, y, text, color, size [, bg])` | Text on built-in 5x7 font |
-| `cw_text_width(text, size)` | Pixel width of text |
-| `cw_text_centered(y, text, color, size [, bg])` | Text horizontally centred on the panel |
-| `cw_draw_rle(x, y, runs [, color])` | Draw rectangle-run sprites; with `color` runs are 4-int `[dx,dy,w,h]` blocks, without it 5-int `[dx,dy,w,h,color]` blocks |
-| `cw_width()`, `cw_height()` | Display size (64x64) |
-| `cw_safe_height()` | Height above the bottom notification strip (54 on 64x64); keep critical info at `y < cw_safe_height()` |
-| `cw_millis()` | Milliseconds since boot |
-| `cw_hour()`, `cw_minute()`, `cw_second()` | Current time; `cw_hour()` is the display hour (0..23 in 24h mode, 1..12 in 12h mode) |
-| `cw_hour24()` | Always-24h hour (0..23), for day/night or math |
-| `cw_is_24h()`, `cw_is_pm()` | Current format flag / whether the hour is PM |
-| `cw_clock_text([sep] [, with_seconds])` | Formatted current time (`"HH:MM"`, custom separator, optional seconds), honouring the 24h/12h setting |
-| `cw_ampm()` | `"AM"`/`"PM"` in 12h mode, empty string in 24h mode |
-| `cw_day()`, `cw_month()`, `cw_weekday()` | Current date |
-| `cw_random(max)` | Random integer in `[0, max)` |
-| `cw_log(text)` | Log line (visible in `esphome logs`) |
-| `cw_rgb(r, g, b)` | 8-bit RGB channels to RGB565 |
-| `cw_lerp_color(c1, c2, t)` | Blend two RGB565 colours (`t` clamped to `[0, 1]`) |
-| `cw_scale_color(c, f)` | Scale RGB565 brightness by `f` (channels saturate; `f > 1` brightens) |
-| `cw_hsv(h, s, v)` | HSV (hue 0..360 degrees, s/v 0..1) to RGB565 |
+| `clockwise.yaml` | ESPHome configuration (compile target) |
+| `secrets.yaml` | WiFi credentials (gitignored; copy from `secrets.example.yaml`) |
+| `components/clockwise/` | `clockwise` component (manager, GFX wrapper, Berry glue, web server) |
+| `scripts/*.be` | Berry clockface scripts, seeded into the `scripts` littlefs partition on boot |
+| `web/index.html` | Standalone HTTP control panel UI, seeded into littlefs |
+| `docs/` | Architecture, authoring guides, web panel/live preview docs and GitHub Pages gallery |
+| `tools/` | Host preview/upload tools and the Berry WASM runtime builder |
+| `lib/` | Project-local shared libraries (`cw-gfx-engine`, `cw-commons`) |
+| `partitions.csv` | Flash partition table (two OTA slots + `scripts` littlefs partition) |
 
-Colors are RGB565. Prefer the native helpers (`cw_rgb`, `cw_lerp_color`,
-`cw_scale_color`, `cw_hsv`, `cw_draw_rle`, `cw_text_centered`,
-`cw_clock_text`) over re-implementing the same helpers in each script.
+All clockfaces in this repository are Berry scripts under `scripts/*.be`.
+The component still contains legacy C++ clockface wrapper plumbing, but no C++
+faces are registered in `clockwise.yaml`; new faces must be Berry scripts.
 
-Performance note: the script runs in an interpreter on the ESP32, so draw
-with block primitives (`cw_fill_rect`, `cw_line`, `cw_text`) instead of
-per-pixel loops in Berry.
+## Notes and troubleshooting
 
-### Local preview (host mock + GIF)
+- A **new script filename** needs a reboot before it appears in the face list
+  (the registry is built at boot). Uploading over an existing face takes effect
+  when that face is selected again or after a reboot.
+- Built-in scripts in `scripts/*.be` are seeded **write-if-missing**. Updating
+  a built-in script in the repo does not overwrite an existing littlefs copy;
+  update it with `tools/upload_berry.py`, the web panel, or use a new filename.
+- Berry syntax errors are only reported when the script is compiled on the
+  device (or by `tools/preview_berry.py`), not by `esphome compile`. Check
+  `uv run esphome logs clockwise.yaml` after selecting a face.
+- If the display stays black with ESP-IDF 6.x, keep the `esp-idf` version
+  pinned in `clockwise.yaml` (5.5.6) until the upstream HUB75 fix is available.
 
-`tools/preview_berry.py` renders a Berry script on the host without flashing
-the board. It builds the pinned Berry interpreter as a native CLI, runs the
-unmodified script against a mock of the `cw_*` API backed by a 64x64 RGB565
-framebuffer, advances a simulated `cw_millis()` clock at the firmware's 32 ms
-frame interval, and converts sampled frames into an animated GIF with Pillow.
-Text uses the real 5x7 bitmaps parsed from
-`components/clockwise/gfx/glcdfont.c`.
+## License
 
-The first run needs the Berry sources fetched by a normal firmware compile (the
-compiled host CLI is cached in `.esphome/berry-cli/`) and `Pillow`:
-
-```bash
-uv run esphome compile clockwise.yaml   # fetches Berry sources into .esphome/
-python3 tools/preview_berry.py scripts/glyphrain.be   # -> docs/glyphrain-preview.gif
-# or if Pillow is not installed in the global Python:
-uv run --with pillow python tools/preview_berry.py scripts/glyphrain.be --out docs/glyphrain-preview.gif
-```
-
-Useful options: `--seconds 6`, `--warmup-ms 1000`, `--step-ms 32`,
-`--sample-every 2`, `--scale 4`, `--time 12:34`, `--12h` (preview 12-hour
-display mode), and `--berry PATH` to use an existing host Berry CLI instead of
-building/caching one.
-
-Preview of `scripts/glyphrain.be` (generated with this tool):
-[`docs/glyphrain-preview.gif`](docs/glyphrain-preview.gif).
-
-Preview of `scripts/beagle.be`:
-[`docs/beagle-preview.gif`](docs/beagle-preview.gif).
-
-Preview of `scripts/house.be` (procedural landscape, daytime):
-[`docs/house-preview.gif`](docs/house-preview.gif). Regenerate with:
-
-```bash
-uv run --with pillow python tools/preview_berry.py scripts/house.be --out docs/house-preview.gif
-```
-
-### Live preview on the docs site
-
-The GitHub Pages gallery (`docs/`) runs the unmodified Berry scripts in the
-browser: clicking a clockface fetches `scripts/<name>.be` from this repo's
-`main` branch on raw GitHub and executes it in a WebAssembly build of the same
-Berry VM, rendering the 64x64 RGB565 framebuffer to a canvas with the current
-local time. If the VM or fetch fails, the gallery falls back to the animated
-GIF. See [`docs/live-preview.md`](docs/live-preview.md) for the architecture
-and the checklist of when to update each file.
-
-Rebuild the browser runtime after changing `tools/berry_wasm/host.c` or a
-`cw_*` API/primitive/font (uses local `emcc`, or re-runs in the
-`emscripten/emsdk` Docker image):
-
-```bash
-bash tools/build_berry_wasm.sh   # -> docs/berry-runtime.js
-```
-
-### Uploading / switching scripts at runtime
-
-Home Assistant actions (ESPHome API services):
-
-- `upload_clockface_script(name, content)` — writes `<name>.be` to littlefs
-  (returns status in the device log). Reboot to pick up new scripts.
-- `list_clockface_scripts` — logs the scripts present in littlefs.
-- `set_clockface(name)` — switches the active clockface by name at runtime.
-
-The `select` entity "Active Clockface" also switches by name, and the local web
-panel calls the same component methods. Script faces are included in the
-clockface rotation automatically.
-
-To upload a local script from the command line (writes it to littlefs and
-reactivates the matching face so the change takes effect immediately):
-
-```bash
-uv run python tools/upload_berry.py scripts/glyphrain.be
-# override the device or face name if needed:
-uv run python tools/upload_berry.py scripts/glyphrain.be --host matrix-display.local --face Matrix
-```
-
-The device defaults to `matrix-display.local` (or `CLOCKWISE_HOST`). The script
-name/face are derived from the filename (`my_face.be` → `My face`); a brand-new
-script filename still needs a reboot to be registered at boot.
+MIT — see [`LICENSE`](LICENSE).

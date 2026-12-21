@@ -1,5 +1,5 @@
 # Plumber clockface in Berry.
-# Ported from cw-cf-0x01: sky, ground, bush, hill, drifting clouds, two
+# Ported from the original Mario C++ clockface: sky, ground, bush, hill, drifting clouds, two
 # bouncing time blocks (hour/minute) and Plumber jumping once per minute.
 # Draws static scenery once in setup() onto the persistent script canvas and
 # only repaints dirty regions (clouds, blocks, Plumber) on update().
@@ -25,7 +25,7 @@ var MARIO_JUMP_HEIGHT = 14
 var BLOCK_PACE = 2
 var BLOCK_MAX_HEIGHT = 4
 
-# Sprite rectangle runs generated from cw-cf-0x01/gfx/assets.h.
+# Sprite rectangle runs generated from the original C++ face's sprite assets.
 var BLOCK_RLE = [
   1, 0, 17, 1, 0x9A40, 0, 1, 1, 17, 0x9A40,
   1, 1, 17, 1, 0xE4E4, 18, 1, 1, 18, 0x0000,
